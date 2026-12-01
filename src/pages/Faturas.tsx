@@ -15,6 +15,12 @@ import { Card, CardContent, CardHeader, CardTitle } from "@/components/ui/card";
 import { toast } from "@/hooks/use-toast";
 import { generateClosingReport } from "@/lib/closingReport";
 import { generateClosingReportExcel } from "@/lib/closingReportExcel";
+import {
+  buildGroupedInvoiceLines,
+  generateGroupedInvoice,
+  generateGroupedInvoiceExcel,
+  type GroupedInvoiceData,
+} from "@/lib/groupedInvoice";
 import FaturaManualDialog from "@/components/FaturaManualDialog";
 
 interface Venda {
@@ -150,19 +156,11 @@ export default function Faturas() {
     const periodoFim = dataFim || vendasSel.reduce((m, v) => (v.data_venda > m ? v.data_venda : m), vendasSel[0].data_venda);
     const valorTotal = vendasSel.reduce((s, v) => s + Number(v.valor_total || 0), 0);
 
-    // fetch agenda items
+    // Busca somente as O.S.; os valores exibidos vêm do total salvo de cada venda.
     const { data: vi } = await supabase
       .from("venda_items")
-      .select("venda_id, agenda_items:agenda_item_id(cot, data, hora, tipo, origem, destino, pax, motorista, veiculo, placa, fornecedor, valor, custo, km_in, km_fim, km_extra, hora_in, hora_fim, hora_extra, estacionamento, outros, outros_despesas, cliente)")
+      .select("venda_id, agenda_items:agenda_item_id(cot)")
       .in("venda_id", vendaIds);
-    const agendaItems = (vi || []).map((r: any) => r.agenda_items).filter(Boolean);
-
-    // fetch extras
-    const { data: ex } = await supabase
-      .from("venda_extras")
-      .select("venda_id, descricao, valor")
-      .in("venda_id", vendaIds);
-    const extras = (ex || []).map((e: any) => ({ descricao: e.descricao, valor: Number(e.valor) || 0 }));
 
     // insert fatura
     const { data: inserted, error } = await supabase
@@ -213,17 +211,17 @@ export default function Faturas() {
       await supabase.from("faturas").update({ conta_receber_id: cr.id }).eq("id", inserted.id);
     }
 
-    const title = `Fatura Nº ${numero} - ${cliente}`;
-    const args = [
-      agendaItems,
-      title,
+    const groupedInvoiceData: GroupedInvoiceData = {
+      numeroFatura: numero,
       cliente,
-      { cliente, observacoes: obs, valor_total: valorTotal, data_vencimento: vencimento || null, extras },
-      numero,
-    ] as const;
+      dataVencimento: vencimento || null,
+      observacoes: obs,
+      valorTotal,
+      lines: buildGroupedInvoiceLines(vendasSel, (vi || []) as any),
+    };
 
-    if (format === "excel" || format === "ambos") generateClosingReportExcel(...args);
-    if (format === "print" || format === "ambos") generateClosingReport(...args, "FATURA");
+    if (format === "excel" || format === "ambos") generateGroupedInvoiceExcel(groupedInvoiceData);
+    if (format === "print" || format === "ambos") generateGroupedInvoice(groupedInvoiceData);
 
     toast({ title: `Fatura Nº ${numero} gerada com sucesso!` });
     setObs("");
@@ -308,25 +306,26 @@ export default function Faturas() {
       else generateClosingReport(...argsAvulsa, "FATURA");
       return;
     }
-    const { data: vi } = await supabase
-      .from("venda_items")
-      .select("agenda_items:agenda_item_id(cot, data, hora, tipo, origem, destino, pax, motorista, veiculo, placa, fornecedor, valor, custo, km_in, km_fim, km_extra, hora_in, hora_fim, hora_extra, estacionamento, outros, outros_despesas, cliente)")
-      .in("venda_id", vendaIds);
-    const agendaItems = (vi || []).map((r: any) => r.agenda_items).filter(Boolean);
-    const { data: ex } = await supabase
-      .from("venda_extras")
-      .select("descricao, valor")
-      .in("venda_id", vendaIds);
-    const extras = (ex || []).map((e: any) => ({ descricao: e.descricao, valor: Number(e.valor) || 0 }));
-    const args = [
-      agendaItems,
-      `Fatura Nº ${f.numero_fatura} - ${f.cliente}`,
-      f.cliente,
-      { cliente: f.cliente, observacoes: f.observacoes, valor_total: Number(f.valor_total), data_vencimento: f.data_vencimento, extras },
-      f.numero_fatura,
-    ] as const;
-    if (format === "excel") generateClosingReportExcel(...args);
-    else generateClosingReport(...args, "FATURA");
+    const [{ data: vendasData }, { data: vi }] = await Promise.all([
+      supabase
+        .from("vendas")
+        .select("id, numero_venda, data_venda, valor_total")
+        .in("id", vendaIds),
+      supabase
+        .from("venda_items")
+        .select("venda_id, agenda_items:agenda_item_id(cot)")
+        .in("venda_id", vendaIds),
+    ]);
+    const groupedInvoiceData: GroupedInvoiceData = {
+      numeroFatura: f.numero_fatura,
+      cliente: f.cliente,
+      dataVencimento: f.data_vencimento,
+      observacoes: f.observacoes,
+      valorTotal: Number(f.valor_total),
+      lines: buildGroupedInvoiceLines((vendasData || []) as any, (vi || []) as any),
+    };
+    if (format === "excel") generateGroupedInvoiceExcel(groupedInvoiceData);
+    else generateGroupedInvoice(groupedInvoiceData);
   };
 
   const disponiveis = vendas.filter((v) => !vendasJaFaturadas.has(v.id));
