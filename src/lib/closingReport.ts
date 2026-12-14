@@ -68,6 +68,7 @@ export interface ClosingReportVendaInfo {
   observacoes?: string | null;
   valor_total?: number;
   extras?: { descricao: string; valor: number }[];
+  desconto?: { descricao: string; valor: number };
 }
 
 export const generateClosingReport = (
@@ -168,13 +169,18 @@ export const generateClosingReport = (
   const totalKm = sortedItems.reduce((s, ai) => s + (parseAmount(ai.km_fim) - parseAmount(ai.km_in)), 0);
   const totalKmExtra = sortedItems.reduce((s, ai) => s + parseAmount(ai.km_extra), 0);
   const extrasTotal = selectedExtras.reduce((s, e) => s + parseAmount(e.valor), 0);
-  const totalValor = totalServicos + extrasTotal;
+  const descontoValor = parseAmount(vendaInfo?.desconto?.valor);
+  const totalBruto = totalServicos + extrasTotal;
+  const totalValor = totalBruto - descontoValor;
 
   let vendaInfoHTML = "";
   if (vendaInfo) {
     const extras = vendaInfo.extras || [];
     const extrasHTML = extras.length > 0
       ? `<p><strong>Extras:</strong> ${extras.map(e => `${e.descricao} (${formatCurrency(parseAmount(e.valor))})`).join(", ")}</p>`
+      : "";
+    const descontoHTML = descontoValor > 0
+      ? `<p><strong>Desconto:</strong> ${vendaInfo.desconto?.descricao || "Desconto"} (−${formatCurrency(descontoValor)})</p>`
       : "";
 
     vendaInfoHTML = `
@@ -189,6 +195,7 @@ export const generateClosingReport = (
         ${vendaInfo.data_vencimento ? `<p><strong>Vencimento:</strong> ${formatDate(vendaInfo.data_vencimento)}</p>` : ""}
         ${vendaInfo.valor_total != null ? `<p><strong>Valor Total:</strong> ${formatCurrency(vendaInfo.valor_total)}</p>` : ""}
         ${extrasHTML}
+        ${descontoHTML}
       </div>
     </div>`;
   }
@@ -245,12 +252,13 @@ body{font-family:Arial,sans-serif;padding:20px;color:#1a1a1a;font-size:11px}
   </div>
 </div>
 ${vendaInfoHTML}
-<div class="summary">
+<div class="summary" style="grid-template-columns:repeat(${descontoValor > 0 ? 7 : 6},1fr)">
   <div class="summary-box"><div class="label">Serviços</div><div class="value">${items.length}</div></div>
   <div class="summary-box"><div class="label">KM Total</div><div class="value">${totalKm}</div></div>
   <div class="summary-box"><div class="label">KM Extra</div><div class="value">${totalKmExtra}</div></div>
   <div class="summary-box"><div class="label">Estacionamento</div><div class="value">${formatCurrency(totalEstac)}</div></div>
   <div class="summary-box"><div class="label">Extras</div><div class="value">${formatCurrency(extrasTotal)}</div></div>
+  ${descontoValor > 0 ? `<div class="summary-box"><div class="label">Desconto</div><div class="value">−${formatCurrency(descontoValor)}</div></div>` : ""}
   <div class="summary-box"><div class="label">Valor Total</div><div class="value">${formatCurrency(totalValor)}</div></div>
 </div>
 ${cards}
@@ -265,7 +273,8 @@ ${extrasTableHTML}
       <div class="card-field"><span class="lbl">KM Extra</span><span class="val money">${totalKmExtra}</span></div>
       <div class="card-field"><span class="lbl">Estacionamento</span><span class="val money">${formatCurrency(totalEstac)}</span></div>
       <div class="card-field"><span class="lbl">Extras</span><span class="val money">${formatCurrency(extrasTotal)}</span></div>
-      <div class="card-field"><span class="lbl">Valor Total</span><span class="val money">${formatCurrency(totalValor)}</span></div>
+      ${descontoValor > 0 ? `<div class="card-field"><span class="lbl">Desconto — ${vendaInfo?.desconto?.descricao || "Desconto"}</span><span class="val money">−${formatCurrency(descontoValor)}</span></div>` : ""}
+      <div class="card-field"><span class="lbl">Valor Total Líquido</span><span class="val money">${formatCurrency(totalValor)}</span></div>
     </div>
   </div>
 </div>

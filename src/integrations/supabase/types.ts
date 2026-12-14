@@ -753,6 +753,8 @@ export type Database = {
           created_at: string
           data_emissao: string
           data_vencimento: string | null
+          desconto: number
+          descritivo_desconto: string
           id: string
           itens_manuais: Json | null
           numero_fatura: number
@@ -771,6 +773,8 @@ export type Database = {
           created_at?: string
           data_emissao?: string
           data_vencimento?: string | null
+          desconto?: number
+          descritivo_desconto?: string
           id?: string
           itens_manuais?: Json | null
           numero_fatura?: number
@@ -788,6 +792,8 @@ export type Database = {
           created_at?: string
           data_emissao?: string
           data_vencimento?: string | null
+          desconto?: number
+          descritivo_desconto?: string
           id?: string
           itens_manuais?: Json | null
           numero_fatura?: number

@@ -11,6 +11,12 @@ import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { toast } from "@/hooks/use-toast";
 import { generateClosingReport } from "@/lib/closingReport";
+import {
+  calculateManualInvoiceSubtotal,
+  calculateManualInvoiceTotal,
+  manualInvoiceItemTotal,
+  validateManualInvoiceDiscount,
+} from "@/lib/manualInvoice";
 
 interface ItemManual {
   descricao: string;
@@ -47,6 +53,8 @@ export default function FaturaManualDialog({ open, onOpenChange, onCreated }: Pr
   const [centros, setCentros] = useState<{ id: string; nome: string }[]>([]);
   const [obs, setObs] = useState("");
   const [itens, setItens] = useState<ItemManual[]>([emptyItem()]);
+  const [desconto, setDesconto] = useState("");
+  const [descritivoDesconto, setDescritivoDesconto] = useState("");
   const [saving, setSaving] = useState(false);
 
   const loadData = useCallback(async () => {
@@ -66,10 +74,10 @@ export default function FaturaManualDialog({ open, onOpenChange, onCreated }: Pr
     setItens((prev) => prev.map((it, idx) => (idx === i ? { ...it, ...patch } : it)));
   };
 
-  const itemTotal = (it: ItemManual) =>
-    (parseFloat(it.quantidade) || 0) * (parseFloat(it.valor_unitario) || 0);
-
-  const total = itens.reduce((s, it) => s + itemTotal(it), 0);
+  const itemTotal = manualInvoiceItemTotal;
+  const subtotal = calculateManualInvoiceSubtotal(itens);
+  const descontoValor = parseFloat(desconto) || 0;
+  const total = calculateManualInvoiceTotal(subtotal, descontoValor);
 
   const reset = () => {
     setCliente("");
@@ -80,6 +88,8 @@ export default function FaturaManualDialog({ open, onOpenChange, onCreated }: Pr
     setCentroReceita("");
     setObs("");
     setItens([emptyItem()]);
+    setDesconto("");
+    setDescritivoDesconto("");
   };
 
   const handleSalvar = async (imprimir: boolean) => {
@@ -93,9 +103,14 @@ export default function FaturaManualDialog({ open, onOpenChange, onCreated }: Pr
       toast({ title: "Inclua ao menos um item com descrição e valor", variant: "destructive" });
       return;
     }
+    const subtotalValido = calculateManualInvoiceSubtotal(validos);
+    const erroDesconto = validateManualInvoiceDiscount(subtotalValido, descontoValor, descritivoDesconto);
+    if (erroDesconto) {
+      toast({ title: erroDesconto, variant: "destructive" });
+      return;
+    }
+    const valorTotal = calculateManualInvoiceTotal(subtotalValido, descontoValor);
     setSaving(true);
-
-    const valorTotal = validos.reduce((s, it) => s + itemTotal(it), 0);
 
     const { data: inserted, error } = await supabase
       .from("faturas")
@@ -107,6 +122,8 @@ export default function FaturaManualDialog({ open, onOpenChange, onCreated }: Pr
         data_emissao: dataEmissao,
         data_vencimento: vencimento || null,
         valor_total: valorTotal,
+        desconto: descontoValor,
+        descritivo_desconto: descontoValor > 0 ? descritivoDesconto.trim() : "",
         observacoes: obs || "",
         itens_manuais: validos.map((it) => ({
           descricao: it.descricao.trim(),
@@ -163,6 +180,9 @@ export default function FaturaManualDialog({ open, onOpenChange, onCreated }: Pr
           valor_total: valorTotal,
           data_vencimento: vencimento || null,
           extras,
+          desconto: descontoValor > 0
+            ? { descricao: descritivoDesconto.trim(), valor: descontoValor }
+            : undefined,
         },
         inserted.numero_fatura,
         "FATURA"
@@ -290,13 +310,39 @@ export default function FaturaManualDialog({ open, onOpenChange, onCreated }: Pr
             </Table>
           </div>
 
-          <div className="flex items-center justify-between">
+          <div className="grid grid-cols-1 md:grid-cols-3 gap-3 rounded-md border p-3">
+            <div>
+              <Label className="text-xs">Desconto (R$)</Label>
+              <Input
+                type="number"
+                min="0"
+                step="0.01"
+                value={desconto}
+                onChange={(e) => setDesconto(e.target.value)}
+                placeholder="0,00"
+              />
+            </div>
+            <div className="md:col-span-2">
+              <Label className="text-xs">Descritivo do desconto {descontoValor > 0 ? "*" : ""}</Label>
+              <Input
+                value={descritivoDesconto}
+                onChange={(e) => setDescritivoDesconto(e.target.value)}
+                placeholder="Ex.: desconto comercial"
+              />
+            </div>
+          </div>
+
+          <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
             <Button variant="outline" size="sm" onClick={() => setItens((p) => [...p, emptyItem()])} className="gap-1">
               <Plus className="h-4 w-4" /> Adicionar Item
             </Button>
-            <div className="text-sm">
-              <span className="text-muted-foreground">Total:</span>{" "}
-              <span className="text-primary font-bold text-lg">{formatCurrency(total)}</span>
+            <div className="flex flex-wrap justify-end gap-x-4 gap-y-1 text-sm">
+              <span><span className="text-muted-foreground">Subtotal:</span> {formatCurrency(subtotal)}</span>
+              <span><span className="text-muted-foreground">Desconto:</span> −{formatCurrency(descontoValor)}</span>
+              <span>
+                <span className="text-muted-foreground">Total líquido:</span>{" "}
+                <span className="text-primary font-bold text-lg">{formatCurrency(total)}</span>
+              </span>
             </div>
           </div>
 

@@ -46,6 +46,8 @@ interface Fatura {
   observacoes: string;
   status: string;
   conta_receber_id: string | null;
+  desconto: number;
+  descritivo_desconto: string;
 }
 
 const formatCurrency = (v: number) =>
@@ -299,7 +301,16 @@ export default function Faturas() {
         [] as any[],
         `Fatura Nº ${f.numero_fatura} - ${f.cliente}`,
         f.cliente,
-        { cliente: f.cliente, observacoes: f.observacoes, valor_total: Number(f.valor_total), data_vencimento: f.data_vencimento, extras: extrasManuais },
+        {
+          cliente: f.cliente,
+          observacoes: f.observacoes,
+          valor_total: Number(f.valor_total),
+          data_vencimento: f.data_vencimento,
+          extras: extrasManuais,
+          desconto: Number(f.desconto) > 0
+            ? { descricao: f.descritivo_desconto || "Desconto", valor: Number(f.desconto) }
+            : undefined,
+        },
         f.numero_fatura,
       ] as const;
       if (format === "excel") generateClosingReportExcel(...argsAvulsa);

@@ -85,6 +85,7 @@ export const generateClosingReportExcel = (
 
   // Merge extras into corresponding service item rows by O.S. number
   const selectedExtras = normalizeExtras(vendaInfo?.extras);
+  const descontoValor = parseAmount(vendaInfo?.desconto?.valor);
   const { mapped: extrasPerOs, unmapped: unmappedExtras } = buildExtrasPerOs(selectedExtras);
 
   const rows = sortedItems.map((ai, idx) => {
@@ -156,6 +157,33 @@ export const generateClosingReportExcel = (
     });
   });
 
+  if (descontoValor > 0) {
+    const descricao = `Desconto: ${vendaInfo?.desconto?.descricao || "Desconto"}`;
+    rows.push({
+      "#": sortedItems.length + unmappedExtras.length + 1,
+      "O.S.": "DESCONTO",
+      "SHT": "",
+      "Data": "",
+      "Hora": "",
+      "Tipo": descricao,
+      "Origem": descricao,
+      "Destino": "",
+      "Motorista": "",
+      "Veículo": "",
+      "Placa": "",
+      "Hora Início": "",
+      "Hora Fim": "",
+      "Hora Extra": "",
+      "KM Início": 0,
+      "KM Fim": 0,
+      "KM Total": 0,
+      "KM Extra": 0,
+      "Outros": 0,
+      "Estacionamento": 0,
+      "Valor": -descontoValor,
+    });
+  }
+
   // Totals — sum the actual row values so columns reconcile with what's displayed
   const totalServicos = sortedItems.reduce((s, ai) => s + parseAmount(ai.valor), 0);
   const totalEstac = sortedItems.reduce((s, ai) => s + parseAmount(ai.estacionamento), 0);
@@ -190,7 +218,7 @@ export const generateClosingReportExcel = (
     "KM Extra": totalKmExtra,
     "Outros": totalOutros,
     "Estacionamento": totalEstac,
-    "Valor": totalServicos + totalEstac + totalOutros + unmappedExtrasTotal,
+    "Valor": totalServicos + totalEstac + totalOutros + unmappedExtrasTotal - descontoValor,
   });
 
   const ws = XLSX.utils.json_to_sheet(rows);
@@ -202,7 +230,7 @@ export const generateClosingReportExcel = (
   XLSX.utils.book_append_sheet(wb, ws, "Serviços");
 
   // --- Sheet 2: Resumo ---
-  const totalGeral = totalServicos + totalEstac + totalOutros + unmappedExtrasTotal;
+  const totalGeral = totalServicos + totalEstac + totalOutros + unmappedExtrasTotal - descontoValor;
   const resumo = [
     { Campo: "Fechamento Nº", Valor: numeroFechamento || "" },
     { Campo: "Cliente", Valor: vendaInfo?.cliente || "" },
@@ -216,6 +244,13 @@ export const generateClosingReportExcel = (
   selectedExtras.forEach((extra, idx) => {
     resumo.push({ Campo: `  Extra ${idx + 1}: ${extra.descricao}`, Valor: extra.valor as any });
   });
+
+  if (descontoValor > 0) {
+    resumo.push({
+      Campo: `Desconto: ${vendaInfo?.desconto?.descricao || "Desconto"}`,
+      Valor: -descontoValor,
+    });
+  }
 
   if (vendaInfo?.observacoes) {
     resumo.push({ Campo: "Observações", Valor: vendaInfo.observacoes });
