@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import {
+  calculateManualInvoiceSubtotal,
   calculateManualInvoiceTotal,
   validateManualInvoiceDiscount,
 } from "./manualInvoice";
@@ -26,5 +27,15 @@ describe("desconto da fatura avulsa", () => {
     expect(validateManualInvoiceDiscount(100, -1, "Cortesia")).toBe(
       "O desconto não pode ser negativo"
     );
+  });
+
+  it("aceita desconto integral sem erro de arredondamento decimal", () => {
+    const subtotal = calculateManualInvoiceSubtotal([
+      { quantidade: "1", valor_unitario: "10.10" },
+      { quantidade: "1", valor_unitario: "20.20" },
+    ]);
+    expect(subtotal).toBe(30.3);
+    expect(validateManualInvoiceDiscount(subtotal, 30.3, "Desconto integral")).toBeNull();
+    expect(calculateManualInvoiceTotal(subtotal, 30.3)).toBe(0);
   });
 });
