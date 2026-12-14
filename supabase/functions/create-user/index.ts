@@ -80,6 +80,19 @@ Deno.serve(async (req) => {
       });
     }
 
+    // Registers the new account as a team member; without this row it cannot see or change any data.
+    const { error: permError } = await adminClient
+      .from("user_permissions")
+      .insert({ user_id: newUser.user.id, can_view_financials: false });
+
+    if (permError) {
+      await adminClient.auth.admin.deleteUser(newUser.user.id);
+      return new Response(JSON.stringify({ error: "Não foi possível liberar o acesso do novo usuário" }), {
+        status: 500,
+        headers: { ...corsHeaders, "Content-Type": "application/json" },
+      });
+    }
+
     return new Response(JSON.stringify({ user: newUser.user }), {
       status: 200,
       headers: { ...corsHeaders, "Content-Type": "application/json" },

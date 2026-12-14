@@ -29,6 +29,13 @@
       "when": 1797269216482,
       "tag": "0003_add_discount_to_manual_invoices",
       "breakpoints": true
+    },
+    {
+      "idx": 4,
+      "version": "7",
+      "when": 1797269663816,
+      "tag": "0004_restrict_tables_to_approved_team_members",
+      "breakpoints": true
     }
   ]
 }
