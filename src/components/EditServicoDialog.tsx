@@ -10,6 +10,7 @@ import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { Pencil, Plus, Trash2, ChevronDown } from "lucide-react";
 import PassageirosInput from "./PassageirosInput";
+import ContratacaoSelect from "./ContratacaoSelect";
 import { TooltipProvider } from "@/components/ui/tooltip";
 
 interface EditServicoDialogProps {
@@ -631,27 +632,13 @@ const EditServicoDialog = ({ open, onOpenChange, item, onSaved }: EditServicoDia
                 {motoristaDiariaMsg}
               </div>
             ) : (
-              <Select value={form.formaContratacao || "_empty"} onValueChange={(v) => update("formaContratacao", v === "_empty" ? "" : v)}>
-                <SelectTrigger aria-label="Contratação pelo cliente"><SelectValue placeholder="Selecione" /></SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="_empty">-- Nenhuma --</SelectItem>
-                  <SelectItem value="transfer">Transfer</SelectItem>
-                  <SelectItem value="diaria">Diária</SelectItem>
-                </SelectContent>
-              </Select>
+              <ContratacaoSelect label="Contratação pelo cliente" value={form.formaContratacao} onChange={(v) => update("formaContratacao", v)} />
             )}
           </div>
 
           <div className="space-y-1">
             <Label>Contratação para o fornecedor</Label>
-            <Select value={form.formaContratacaoFornecedor || "_empty"} onValueChange={(v) => update("formaContratacaoFornecedor", v === "_empty" ? "" : v)}>
-              <SelectTrigger aria-label="Contratação para o fornecedor"><SelectValue placeholder="Selecione" /></SelectTrigger>
-              <SelectContent>
-                <SelectItem value="_empty">-- Nenhuma --</SelectItem>
-                <SelectItem value="transfer">Transfer</SelectItem>
-                <SelectItem value="diaria">Diária</SelectItem>
-              </SelectContent>
-            </Select>
+            <ContratacaoSelect label="Contratação para o fornecedor" value={form.formaContratacaoFornecedor} onChange={(v) => update("formaContratacaoFornecedor", v)} />
           </div>
 
           <div className="space-y-1">

@@ -53,4 +53,16 @@ describe("Contratações independentes da agenda", () => {
     const items = await getAgendaItems();
     expect(items[0]).toMatchObject({ formaContratacao: "diaria", formaContratacaoFornecedor: "" });
   });
+
+  it("salva, recupera e edita outros tipos sem limitar a Transfer e Diária", async () => {
+    const customItem = { ...item, formaContratacao: "Diária 12h", formaContratacaoFornecedor: "Por km" };
+    const persisted = { forma_contratacao: "Diária 12h", forma_contratacao_fornecedor: "Por km" };
+    await saveAgendaItem(customItem);
+    expect(mocks.insert).toHaveBeenCalledWith(expect.objectContaining(persisted));
+    mocks.range.mockResolvedValue({ data: [{ id: "service", ...persisted }], error: null });
+    const items = await getAgendaItems();
+    expect(items[0]).toMatchObject(customItem);
+    await updateAgendaItem(items[0]);
+    expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining(persisted));
+  });
 });
