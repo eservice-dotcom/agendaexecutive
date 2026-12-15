@@ -1,11 +1,9 @@
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
-import { Users, Truck, User, Building2, ListChecks, UserCog, MessageCircle, Wallet } from "lucide-react";
+import { Users, Truck, User, Building2, UserCog, MessageCircle, Wallet } from "lucide-react";
 import CadastroClientes from "@/components/CadastroClientes";
 import CadastroVeiculos from "@/components/CadastroVeiculos";
 import CadastroMotoristas from "@/components/CadastroMotoristas";
 import CadastroFornecedores from "@/components/CadastroFornecedores";
-import CadastroTiposServico from "@/components/CadastroTiposServico";
-import CadastroTiposContratacao from "@/components/CadastroTiposContratacao";
 import CadastroUsuarios from "@/components/CadastroUsuarios";
 import CadastroMensagens from "@/components/CadastroMensagens";
 
@@ -37,7 +35,7 @@ const Cadastros = () => {
         </div>
 
         <Tabs defaultValue="clientes" className="space-y-4">
-          <TabsList className="grid w-full grid-cols-4 sm:w-auto sm:inline-grid sm:grid-cols-8">
+          <TabsList className="grid w-full grid-cols-4 sm:w-auto sm:inline-grid sm:grid-cols-7">
             <TabsTrigger value="clientes" className="gap-2">
               <Users className="h-4 w-4" />
               Clientes
@@ -53,10 +51,6 @@ const Cadastros = () => {
             <TabsTrigger value="fornecedores" className="gap-2">
               <Building2 className="h-4 w-4" />
               Fornecedores
-            </TabsTrigger>
-            <TabsTrigger value="tipos" className="gap-2">
-              <ListChecks className="h-4 w-4" />
-              Tipos
             </TabsTrigger>
             <TabsTrigger value="centros" className="gap-2">
               <Wallet className="h-4 w-4" />
@@ -76,15 +70,6 @@ const Cadastros = () => {
           <TabsContent value="veiculos"><CadastroVeiculos /></TabsContent>
           <TabsContent value="motoristas"><CadastroMotoristas /></TabsContent>
           <TabsContent value="fornecedores"><CadastroFornecedores /></TabsContent>
-          <TabsContent value="tipos">
-            <div className="space-y-8">
-              <CadastroTiposContratacao />
-              <section className="space-y-4">
-                <h2 className="text-lg font-semibold">Tipos de serviço</h2>
-                <CadastroTiposServico />
-              </section>
-            </div>
-          </TabsContent>
           <TabsContent value="centros">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <CadastroCentrosCusto />
