@@ -75,6 +75,7 @@ const EditServicoDialog = ({ open, onOpenChange, item, onSaved }: EditServicoDia
     horaFimFornecedor: "",
     horaExtraFornecedor: "",
     formaContratacao: "",
+    formaContratacaoFornecedor: "",
     placaReceptivoUrl: "",
     placaReceptivoUrls: [] as string[],
     comprovanteEstacionamentoUrls: [] as string[],
@@ -197,7 +198,8 @@ const EditServicoDialog = ({ open, onOpenChange, item, onSaved }: EditServicoDia
         horaInFornecedor: (item as any).horaInFornecedor || "",
         horaFimFornecedor: (item as any).horaFimFornecedor || "",
         horaExtraFornecedor: (item as any).horaExtraFornecedor || "",
-        formaContratacao: (item as any).formaContratacao || "",
+        formaContratacao: item.formaContratacao || "",
+        formaContratacaoFornecedor: item.formaContratacaoFornecedor || "",
         placaReceptivoUrl: (item as any).placaReceptivoUrl || "",
         placaReceptivoUrls: ((item as any).placaReceptivoUrls || []) as string[],
         comprovanteEstacionamentoUrls: ((item as any).comprovanteEstacionamentoUrls || []) as string[],
@@ -446,6 +448,7 @@ const EditServicoDialog = ({ open, onOpenChange, item, onSaved }: EditServicoDia
         horaExtraFornecedor: form.horaExtraFornecedor || "",
         outrosDespesas: outrosDespesas,
         formaContratacao: form.formaContratacao || "",
+        formaContratacaoFornecedor: form.formaContratacaoFornecedor || "",
         placaReceptivoUrl: form.placaReceptivoUrl || "",
         placaReceptivoUrls: form.placaReceptivoUrls || [],
         comprovanteEstacionamentoUrls: form.comprovanteEstacionamentoUrls || [],
@@ -622,14 +625,14 @@ const EditServicoDialog = ({ open, onOpenChange, item, onSaved }: EditServicoDia
           </div>
 
           <div className="space-y-1">
-            <Label>Forma de Contratação</Label>
+            <Label>Contratação pelo cliente</Label>
             {motoristaDiariaMsg ? (
               <div className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-600 dark:bg-amber-900/30 dark:text-amber-300">
                 {motoristaDiariaMsg}
               </div>
             ) : (
               <Select value={form.formaContratacao || "_empty"} onValueChange={(v) => update("formaContratacao", v === "_empty" ? "" : v)}>
-                <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
+                <SelectTrigger aria-label="Contratação pelo cliente"><SelectValue placeholder="Selecione" /></SelectTrigger>
                 <SelectContent>
                   <SelectItem value="_empty">-- Nenhuma --</SelectItem>
                   <SelectItem value="transfer">Transfer</SelectItem>
@@ -637,6 +640,18 @@ const EditServicoDialog = ({ open, onOpenChange, item, onSaved }: EditServicoDia
                 </SelectContent>
               </Select>
             )}
+          </div>
+
+          <div className="space-y-1">
+            <Label>Contratação para o fornecedor</Label>
+            <Select value={form.formaContratacaoFornecedor || "_empty"} onValueChange={(v) => update("formaContratacaoFornecedor", v === "_empty" ? "" : v)}>
+              <SelectTrigger aria-label="Contratação para o fornecedor"><SelectValue placeholder="Selecione" /></SelectTrigger>
+              <SelectContent>
+                <SelectItem value="_empty">-- Nenhuma --</SelectItem>
+                <SelectItem value="transfer">Transfer</SelectItem>
+                <SelectItem value="diaria">Diária</SelectItem>
+              </SelectContent>
+            </Select>
           </div>
 
           <div className="space-y-1">

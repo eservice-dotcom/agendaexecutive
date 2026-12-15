@@ -36,6 +36,13 @@
       "when": 1797269663816,
       "tag": "0004_restrict_tables_to_approved_team_members",
       "breakpoints": true
+    },
+    {
+      "idx": 5,
+      "version": "7",
+      "when": 1797328851384,
+      "tag": "0005_add_supplier_hiring_type",
+      "breakpoints": true
     }
   ]
 }

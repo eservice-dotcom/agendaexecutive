@@ -3,3 +3,5 @@
 - Keep Bondi identifier and passenger-text mapping in a pure, tested helper so reservation O.S. and per-service SHT remain distinct across import paths.
 - Identify Bondi imports by full SHT, not shared O.S., so sibling services cannot overwrite each other; recognize legacy records stored with full service code in O.S.
 - Contract representative name uses the existing contratante_contato field; profession, identity document and phone have separate persisted fields to keep representative and company data distinct in forms and printing.- Team membership is a row in user_permissions: RLS on shared tables checks public.is_team_member(), and create-user inserts the row, so self-signup accounts get no data until an admin registers them.
+
+- Keep client hiring in the existing forma_contratacao column and supplier hiring in forma_contratacao_fornecedor; map both on create, read, edit and clone to preserve independent selections without changing legacy rules.

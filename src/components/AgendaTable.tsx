@@ -115,6 +115,7 @@ const mapAgendaRow = (row: any): AgendaItem => ({
   horaExtra: row.hora_extra || "",
   outrosDespesas: row.outros_despesas || [],
   formaContratacao: row.forma_contratacao || "",
+  formaContratacaoFornecedor: row.forma_contratacao_fornecedor || "",
   placaReceptivoUrl: row.placa_receptivo_url || "",
   placaReceptivoUrls: (() => {
     const arr: string[] = Array.isArray(row.placa_receptivo_urls) ? row.placa_receptivo_urls.filter(Boolean) : [];
@@ -280,6 +281,7 @@ const AgendaTable = ({ items, onEdited, hideFinancials, onClone }: AgendaTablePr
           hora_extra: item.horaExtra || "",
           outros_despesas: item.outrosDespesas || [],
           forma_contratacao: item.formaContratacao || "",
+          forma_contratacao_fornecedor: item.formaContratacaoFornecedor || "",
         } as any)
         .select()
         .single();

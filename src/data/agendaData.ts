@@ -55,6 +55,7 @@ export interface AgendaItem {
   horaExtra?: string;
   outrosDespesas?: OutraDespesa[];
   formaContratacao?: string;
+  formaContratacaoFornecedor?: string;
   placaReceptivoUrl?: string;
   placaReceptivoUrls?: string[];
   comprovanteEstacionamentoUrls?: string[];

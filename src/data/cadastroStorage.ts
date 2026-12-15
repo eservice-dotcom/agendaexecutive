@@ -376,7 +376,8 @@ export const getAgendaItems = async (): Promise<AgendaItem[]> => {
     horaFimFornecedor: (item as any).hora_fim_fornecedor || "",
     horaExtraFornecedor: (item as any).hora_extra_fornecedor || "",
     outrosDespesas: ((item as any).outros_despesas || []) as { descricao: string; valor: number }[],
-    formaContratacao: (item as any).forma_contratacao || "",
+    formaContratacao: item.forma_contratacao || "",
+    formaContratacaoFornecedor: item.forma_contratacao_fornecedor || "",
     placaReceptivoUrl: (item as any).placa_receptivo_url || "",
     placaReceptivoUrls: (() => {
       const arr: string[] = Array.isArray((item as any).placa_receptivo_urls) ? (item as any).placa_receptivo_urls.filter(Boolean) : [];
@@ -430,6 +431,7 @@ export const saveAgendaItem = async (item: Omit<AgendaItem, "id">) => {
     hora_extra: item.horaExtra || "",
     outros_despesas: item.outrosDespesas || [],
     forma_contratacao: item.formaContratacao || "",
+    forma_contratacao_fornecedor: item.formaContratacaoFornecedor || "",
     placa_receptivo_url: item.placaReceptivoUrl || null,
     placa_receptivo_urls: item.placaReceptivoUrls || [],
     comprovante_estacionamento_urls: item.comprovanteEstacionamentoUrls || [],
@@ -483,6 +485,7 @@ export const updateAgendaItem = async (updated: AgendaItem) => {
       hora_extra: updated.horaExtra || "",
       outros_despesas: updated.outrosDespesas || [],
       forma_contratacao: updated.formaContratacao || "",
+      forma_contratacao_fornecedor: updated.formaContratacaoFornecedor,
       placa_receptivo_url: updated.placaReceptivoUrl || null,
       placa_receptivo_urls: updated.placaReceptivoUrls || [],
       comprovante_estacionamento_urls: updated.comprovanteEstacionamentoUrls || [],

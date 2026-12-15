@@ -28,6 +28,7 @@ export type Database = {
           estacionamento: number | null
           estacionamento_fornecedor: number
           forma_contratacao: string
+          forma_contratacao_fornecedor: string
           fornecedor: string
           hora: string
           hora_extra: string | null
@@ -83,6 +84,7 @@ export type Database = {
           estacionamento?: number | null
           estacionamento_fornecedor?: number
           forma_contratacao?: string
+          forma_contratacao_fornecedor?: string
           fornecedor: string
           hora: string
           hora_extra?: string | null
@@ -137,6 +139,7 @@ export type Database = {
           estacionamento?: number | null
           estacionamento_fornecedor?: number
           forma_contratacao?: string
+          forma_contratacao_fornecedor?: string
           fornecedor?: string
           hora?: string
           hora_extra?: string | null

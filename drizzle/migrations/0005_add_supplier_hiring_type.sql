@@ -1,0 +1,2 @@
+ALTER TABLE public.agenda_items ADD COLUMN forma_contratacao_fornecedor text NOT NULL DEFAULT '';
+COMMENT ON COLUMN public.agenda_items.forma_contratacao_fornecedor IS 'Forma de contratação do fornecedor, independente da contratação do cliente em forma_contratacao.';
