@@ -1098,6 +1098,28 @@ export type Database = {
           },
         ]
       }
+      tipos_contratacao: {
+        Row: {
+          created_at: string
+          id: string
+          nome: string
+          user_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          nome: string
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          nome?: string
+          user_id?: string
+        }
+        Relationships: []
+      }
       tipos_fornecedor: {
         Row: {
           created_at: string

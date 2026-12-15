@@ -3,6 +3,11 @@ import { afterEach, describe, expect, it, vi } from "vitest";
 import NovoServicoDialog from "./NovoServicoDialog";
 import EditServicoDialog from "./EditServicoDialog";
 import type { AgendaItem } from "@/data/agendaData";
+import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
+
+vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "team-user" } }) }));
+vi.mock("@/lib/tiposContratacao", () => ({ tiposContratacaoQueryKey: (id: string) => ["tipos-contratacao", id], listarTiposContratacao: async () => [], cadastrarTipoContratacao: vi.fn() }));
+const wrapper = ({ children }: { children: React.ReactNode }) => <QueryClientProvider client={new QueryClient({ defaultOptions: { queries: { retry: false } } })}>{children}</QueryClientProvider>;
 
 const mocks = vi.hoisted(() => ({ save: vi.fn(), update: vi.fn() }));
 vi.mock("@/data/cadastroStorage", () => ({
@@ -24,7 +29,7 @@ afterEach(() => { cleanup(); vi.clearAllMocks(); });
 
 describe("Serviços sem seletor Tipo", () => {
   it("permite salvar novo serviço com Tipo em branco e as duas contratações", async () => {
-    render(<NovoServicoDialog open onOpenChange={() => {}} onSaved={() => {}} initialData={item} />);
+    render(<NovoServicoDialog open onOpenChange={() => {}} onSaved={() => {}} initialData={item} />, { wrapper });
     await waitFor(() => expect(screen.getByRole("textbox", { name: "Outro tipo de contratação — Contratação pelo cliente" })).toHaveValue("Por hora"));
     fireEvent.click(screen.getByRole("button", { name: "Salvar Serviço" }));
     await waitFor(() => expect(mocks.save).toHaveBeenCalledWith(expect.objectContaining({
@@ -33,7 +38,7 @@ describe("Serviços sem seletor Tipo", () => {
   });
 
   it.each(["", "DIÁRIA 12H"])("permite editar preservando o Tipo anterior (%s)", async (tipo) => {
-    render(<EditServicoDialog open onOpenChange={() => {}} onSaved={() => {}} item={{ ...item, tipo }} />);
+    render(<EditServicoDialog open onOpenChange={() => {}} onSaved={() => {}} item={{ ...item, tipo }} />, { wrapper });
     await waitFor(() => expect(screen.getByRole("textbox", { name: "Outro tipo de contratação — Contratação para o fornecedor" })).toHaveValue("Por km"));
     fireEvent.click(screen.getByRole("button", { name: "Salvar Alterações" }));
     await waitFor(() => expect(mocks.update).toHaveBeenCalledWith(expect.objectContaining({

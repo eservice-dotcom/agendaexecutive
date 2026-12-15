@@ -43,6 +43,20 @@
       "when": 1797328851384,
       "tag": "0005_add_supplier_hiring_type",
       "breakpoints": true
+    },
+    {
+      "idx": 6,
+      "version": "7",
+      "when": 1797329783577,
+      "tag": "0006_create_hiring_types_catalog",
+      "breakpoints": true
+    },
+    {
+      "idx": 7,
+      "version": "7",
+      "when": 1797329916349,
+      "tag": "0007_limit_hiring_catalog_grants",
+      "breakpoints": true
     }
   ]
 }

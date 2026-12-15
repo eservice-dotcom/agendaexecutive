@@ -1,4 +1,5 @@
-import { createContext, useContext, useEffect, useState, ReactNode } from "react";
+import { createContext, useContext, useEffect, useState, useRef, ReactNode } from "react";
+import { useQueryClient } from "@tanstack/react-query";
 import { Session, User } from "@supabase/supabase-js";
 import { supabase } from "@/integrations/supabase/client";
 
@@ -21,10 +22,19 @@ const AuthContext = createContext<AuthContextType>({
 export const useAuth = () => useContext(AuthContext);
 
 export const AuthProvider = ({ children }: { children: ReactNode }) => {
+  const queryClient = useQueryClient();
+  const catalogUserId = useRef<string | null>(null);
   const [session, setSession] = useState<Session | null>(null);
   const [user, setUser] = useState<User | null>(null);
   const [canViewFinancials, setCanViewFinancials] = useState(false);
   const [loading, setLoading] = useState(true);
+
+  const clearCatalogOnUserChange = (nextUserId: string | null) => {
+    if (catalogUserId.current !== nextUserId) {
+      queryClient.removeQueries({ queryKey: ["tipos-contratacao"] });
+      catalogUserId.current = nextUserId;
+    }
+  };
 
   const fetchPermission = async (userId: string) => {
     const { data } = await supabase
@@ -38,6 +48,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     const { data: { subscription } } = supabase.auth.onAuthStateChange(
       async (_event, session) => {
+        clearCatalogOnUserChange(session?.user.id || null);
         setSession(session);
         setUser(session?.user ?? null);
         if (session?.user) {
@@ -50,6 +61,7 @@ export const AuthProvider = ({ children }: { children: ReactNode }) => {
     );
 
     supabase.auth.getSession().then(({ data: { session } }) => {
+      clearCatalogOnUserChange(session?.user.id || null);
       setSession(session);
       setUser(session?.user ?? null);
       if (session?.user) {

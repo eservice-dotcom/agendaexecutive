@@ -1,5 +1,6 @@
 # Tarefas atuais
 
-- [x] Colocar as contratações de cliente e fornecedor no lugar do campo Tipo nos formulários de serviço.
-- [x] Confirmar Tipo em branco para novos serviços e retirar a exigência do campo removido no salvamento.
-- [x] Conferir os formulários e o salvamento com Tipo em branco, preservando o histórico na edição.
+- [x] Criar cadastro permanente de tipos de contratação, disponível à equipe liberada.
+- [x] Adicionar Cadastrar tipo nos campos de cliente e fornecedor, compartilhando as opções.
+- [x] Testar cadastro, reutilização e erros nos dois campos e conferir a revisão.
+- [x] Isolar as opções em cache por conta e removê-las ao trocar de usuário, conforme a revisão.
