@@ -4,9 +4,9 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import CadastroTiposContratacao from "./CadastroTiposContratacao";
 import ContratacaoSelect from "./ContratacaoSelect";
 
-const mocks = vi.hoisted(() => ({ listar: vi.fn(), cadastrar: vi.fn(), success: vi.fn(), error: vi.fn() }));
+const mocks = vi.hoisted(() => ({ listar: vi.fn(), cadastrar: vi.fn(), editar: vi.fn(), excluir: vi.fn(), success: vi.fn(), error: vi.fn() }));
 vi.mock("@/contexts/AuthContext", () => ({ useAuth: () => ({ user: { id: "team-user" } }) }));
-vi.mock("@/lib/tiposContratacao", () => ({ tiposContratacaoQueryKey: (id: string) => ["tipos-contratacao", id], listarTiposContratacao: mocks.listar, cadastrarTipoContratacao: mocks.cadastrar }));
+vi.mock("@/lib/tiposContratacao", () => ({ tiposContratacaoQueryKey: (id: string) => ["tipos-contratacao", id], listarTiposContratacao: mocks.listar, cadastrarTipoContratacao: mocks.cadastrar, editarTipoContratacao: mocks.editar, excluirTipoContratacao: mocks.excluir }));
 vi.mock("sonner", () => ({ toast: { success: mocks.success, error: mocks.error } }));
 beforeEach(() => { mocks.listar.mockResolvedValue([]); });
 afterEach(() => { cleanup(); vi.resetAllMocks(); });
@@ -20,6 +20,37 @@ function mount() {
 }
 
 describe("Cadastro central de contratações", () => {
+  it("edita o catálogo sem alterar os valores dos serviços salvos", async () => {
+    mocks.listar.mockResolvedValue(["Por hora"]);
+    mocks.editar.mockImplementation(async () => { mocks.listar.mockResolvedValue(["Por km"]); });
+    mount();
+    fireEvent.click(await screen.findByRole("button", { name: "Editar tipo Por hora" }));
+    fireEvent.change(screen.getByLabelText("Novo nome de Por hora"), { target: { value: "Por km" } });
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alteração" }));
+    await waitFor(() => expect(mocks.editar).toHaveBeenCalledWith("Por hora", "Por km"));
+    await screen.findByRole("button", { name: "Editar tipo Por km" });
+    expect(screen.getByLabelText("Outro tipo de contratação — Contratação pelo cliente")).toHaveValue("Por hora");
+  });
+  it("exige confirmação para excluir e preserva serviços salvos", async () => {
+    mocks.listar.mockResolvedValue(["Por hora"]);
+    mocks.excluir.mockImplementation(async () => { mocks.listar.mockResolvedValue([]); });
+    mount();
+    fireEvent.click(await screen.findByRole("button", { name: "Excluir tipo Por hora" }));
+    expect(mocks.excluir).not.toHaveBeenCalled();
+    fireEvent.click(screen.getByRole("button", { name: "Confirmar exclusão" }));
+    await waitFor(() => expect(mocks.excluir).toHaveBeenCalledWith("Por hora"));
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Excluir tipo Por hora" })).not.toBeInTheDocument());
+    expect(screen.getByLabelText("Outro tipo de contratação — Contratação para o fornecedor")).toHaveValue("Por hora");
+  });
+  it("não anuncia sucesso quando a edição falha", async () => {
+    mocks.listar.mockResolvedValue(["Por hora"]);
+    mocks.editar.mockRejectedValue(new Error("Esse tipo já está cadastrado."));
+    mount();
+    fireEvent.click(await screen.findByRole("button", { name: "Editar tipo Por hora" }));
+    fireEvent.click(screen.getByRole("button", { name: "Salvar alteração" }));
+    await waitFor(() => expect(mocks.error).toHaveBeenCalledWith("Esse tipo já está cadastrado."));
+    expect(mocks.success).not.toHaveBeenCalled();
+  });
   it("disponibiliza o cadastro para cliente e fornecedor", async () => {
     mocks.cadastrar.mockImplementation(async () => { mocks.listar.mockResolvedValue(["Por hora"]); return "Por hora"; });
     mount();

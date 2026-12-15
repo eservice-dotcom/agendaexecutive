@@ -34,3 +34,17 @@ export async function cadastrarTipoContratacao(value: string): Promise<string> {
   if (error) throw new Error("Não foi possível cadastrar o tipo. Tente novamente.");
   return nome;
 }
+
+export async function editarTipoContratacao(original: string, value: string): Promise<void> {
+  const nome = validarNomeContratacao(value);
+  const { data, error } = await supabase.from("tipos_contratacao").update({ nome }).eq("nome", original).select("id");
+  if (error?.code === "23505") throw new Error("Esse tipo já está cadastrado.");
+  if (error) throw new Error("Não foi possível editar o tipo. Tente novamente.");
+  if (!data?.length) throw new Error("Tipo não encontrado ou acesso negado. Atualize a lista.");
+}
+
+export async function excluirTipoContratacao(nome: string): Promise<void> {
+  const { data, error } = await supabase.from("tipos_contratacao").delete().eq("nome", nome).select("id");
+  if (error) throw new Error("Não foi possível excluir o tipo. Tente novamente.");
+  if (!data?.length) throw new Error("Tipo não encontrado ou acesso negado. Atualize a lista.");
+}

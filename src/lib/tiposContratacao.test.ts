@@ -1,14 +1,35 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { cadastrarTipoContratacao, listarTiposContratacao, validarNomeContratacao } from "./tiposContratacao";
-const mocks = vi.hoisted(() => ({ insert: vi.fn(), range: vi.fn() }));
+import { cadastrarTipoContratacao, editarTipoContratacao, excluirTipoContratacao, listarTiposContratacao, validarNomeContratacao } from "./tiposContratacao";
+const mocks = vi.hoisted(() => ({ insert: vi.fn(), range: vi.fn(), update: vi.fn(), delete: vi.fn(), eq: vi.fn(), result: vi.fn() }));
 vi.mock("@/integrations/supabase/client", () => ({ supabase: {
   auth: { getUser: async () => ({ data: { user: { id: "team-user" } }, error: null }) },
-  from: () => ({ insert: mocks.insert, select: () => {
+  from: () => ({ update: mocks.update, delete: mocks.delete, insert: mocks.insert, select: () => {
     const chain = { order: () => chain, range: mocks.range }; return chain;
   } }),
 } }));
-beforeEach(() => vi.clearAllMocks());
+beforeEach(() => {
+  vi.clearAllMocks();
+  mocks.update.mockReturnValue({ eq: mocks.eq });
+  mocks.delete.mockReturnValue({ eq: mocks.eq });
+  mocks.eq.mockReturnValue({ select: mocks.result });
+});
 describe("Cadastro permanente de contratações", () => {
+  it("edita apenas o nome alvo, com normalização", async () => {
+    mocks.result.mockResolvedValue({ data: [{ id: "a" }], error: null });
+    await editarTipoContratacao("Por hora", " Por km ");
+    expect(mocks.update).toHaveBeenCalledWith({ nome: "Por km" });
+    expect(mocks.eq).toHaveBeenCalledWith("nome", "Por hora");
+  });
+  it("exclui apenas o nome alvo", async () => {
+    mocks.result.mockResolvedValue({ data: [{ id: "a" }], error: null });
+    await excluirTipoContratacao("Por hora");
+    expect(mocks.eq).toHaveBeenCalledWith("nome", "Por hora");
+  });
+  it("recusa sucesso quando nenhuma linha foi alterada ou excluída", async () => {
+    mocks.result.mockResolvedValue({ data: [], error: null });
+    await expect(editarTipoContratacao("Por hora", "Por km")).rejects.toThrow("não encontrado");
+    await expect(excluirTipoContratacao("Por hora")).rejects.toThrow("não encontrado");
+  });
   it("cadastra o nome sem espaços externos e identifica o usuário", async () => {
     mocks.insert.mockResolvedValue({ error: null });
     await expect(cadastrarTipoContratacao("  Por hora  ")).resolves.toBe("Por hora");

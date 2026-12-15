@@ -1,0 +1,3 @@
+GRANT UPDATE, DELETE ON public.tipos_contratacao TO authenticated;
+CREATE POLICY "Equipe pode editar tipos de contratação" ON public.tipos_contratacao FOR UPDATE TO authenticated USING ((select public.is_team_member())) WITH CHECK ((select public.is_team_member()));
+CREATE POLICY "Equipe pode excluir tipos de contratação" ON public.tipos_contratacao FOR DELETE TO authenticated USING ((select public.is_team_member()));
