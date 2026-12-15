@@ -8,4 +8,4 @@
 - Use the shared ContratacaoSelect in service forms for built-in and manually entered hiring types, so custom text stays editable without changing legacy values or driver rules.
 - Service dialogs show both hiring fields after passengers instead of a separate Tipo selector; saving must accept blank tipo and preserve existing tipo values on edit to avoid rewriting historical classifications.
 - Store reusable hiring names in tipos_contratacao and share a user-scoped TanStack Query key across both selectors; clear catalog queries on account changes to prevent cached data crossing the approved-team boundary.
-- Hiring catalog registration remains in the service selectors; Cadastros does not expose a Types tab, while stored names remain available to both selectors.
+- Cadastros exposes only hiring types in its dedicated tab, not legacy service types; it shares the catalog and user-scoped query key with both service selectors.
