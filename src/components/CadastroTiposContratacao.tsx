@@ -44,7 +44,7 @@ export default function CadastroTiposContratacao() {
       <div>
         <h2 id="tipos-contratacao-title" className="text-lg font-semibold">Tipos de contratação — Cliente e fornecedor</h2>
         <p className="text-sm text-muted-foreground">Os tipos cadastrados ficam disponíveis nas duas listas de contratação dos serviços.</p>
-        <p className="text-sm text-muted-foreground">Editar ou excluir um tipo não altera as contratações dos serviços já salvos. Transfer e Diária são opções padrão.</p>
+        <p className="text-sm text-muted-foreground">Todos os tipos podem ser editados ou excluídos, inclusive Transfer e Diária. Os serviços já salvos não são alterados.</p>
       </div>
       <form className="flex flex-wrap items-end gap-2" onSubmit={(event) => {
         event.preventDefault();
@@ -65,8 +65,6 @@ export default function CadastroTiposContratacao() {
           <Table>
             <TableHeader><TableRow><TableHead>Tipo de contratação</TableHead><TableHead>Ações</TableHead></TableRow></TableHeader>
             <TableBody>
-              <TableRow><TableCell>Transfer</TableCell><TableCell className="text-muted-foreground">Padrão</TableCell></TableRow>
-              <TableRow><TableCell>Diária</TableCell><TableCell className="text-muted-foreground">Padrão</TableCell></TableRow>
               {tipos.isLoading && user ? <TableRow><TableCell colSpan={2}>Carregando tipos cadastrados...</TableCell></TableRow> : (tipos.data || []).map((tipo) => <TableRow key={tipo}>
                 <TableCell>{editando === tipo ? <Input aria-label={`Novo nome de ${tipo}`} value={novoNome} maxLength={120} disabled={ocupado} onChange={(event) => setNovoNome(event.target.value)} /> : tipo}</TableCell>
                 <TableCell>

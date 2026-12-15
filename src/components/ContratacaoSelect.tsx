@@ -13,6 +13,10 @@ interface ContratacaoSelectProps {
   onChange: (value: string) => void;
 }
 
+function serviceValue(nome: string) {
+  return nome === "Transfer" ? "transfer" : nome === "Diária" ? "diaria" : nome;
+}
+
 export default function ContratacaoSelect({ label, value, onChange }: ContratacaoSelectProps) {
   const [manual, setManual] = useState(false);
   const { user } = useAuth();
@@ -20,12 +24,13 @@ export default function ContratacaoSelect({ label, value, onChange }: Contrataca
   const queryClient = useQueryClient();
   const tipos = useQuery({ queryKey, queryFn: listarTiposContratacao, enabled: !!user });
   const nomes = tipos.data || [];
-  const custom = manual || (!!value && value !== "transfer" && value !== "diaria" && !nomes.includes(value));
+  const catalogValue = nomes.includes(value) ? value : value === "transfer" ? "Transfer" : value === "diaria" ? "Diária" : value;
+  const custom = manual || (!!value && !nomes.includes(catalogValue));
   const cadastro = useMutation({
     mutationFn: cadastrarTipoContratacao,
     onSuccess: async (nome) => {
       queryClient.setQueryData<string[]>(queryKey, (current = []) => [...new Set([...current, nome])].sort((a, b) => a.localeCompare(b, "pt-BR")));
-      onChange(nome);
+      onChange(serviceValue(nome));
       setManual(false);
       toast.success("Tipo de contratação cadastrado!");
       await queryClient.invalidateQueries({ queryKey });
@@ -35,15 +40,14 @@ export default function ContratacaoSelect({ label, value, onChange }: Contrataca
 
   return (
     <div className="space-y-1">
-      <Select disabled={cadastro.isPending} value={custom ? "_custom" : nomes.includes(value) ? `catalog:${value}` : value || "_empty"} onValueChange={(next) => {
+      <Select disabled={cadastro.isPending} value={custom ? "_custom" : nomes.includes(catalogValue) ? `catalog:${catalogValue}` : "_empty"} onValueChange={(next) => {
         setManual(next === "_custom");
-        onChange(next.startsWith("catalog:") ? next.slice(8) : next === "_custom" || next === "_empty" ? "" : next);
+        const nome = next.startsWith("catalog:") ? next.slice(8) : "";
+        onChange(serviceValue(nome));
       }}>
         <SelectTrigger aria-label={label}><SelectValue placeholder="Selecione" /></SelectTrigger>
         <SelectContent>
           <SelectItem value="_empty">-- Nenhuma --</SelectItem>
-          <SelectItem value="transfer">Transfer</SelectItem>
-          <SelectItem value="diaria">Diária</SelectItem>
           {nomes.map((nome) => <SelectItem key={nome} value={`catalog:${nome}`}>{nome}</SelectItem>)}
           <SelectItem value="_custom">Outro tipo...</SelectItem>
         </SelectContent>

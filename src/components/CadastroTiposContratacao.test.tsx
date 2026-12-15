@@ -20,6 +20,15 @@ function mount() {
 }
 
 describe("Cadastro central de contratações", () => {
+  it.each(["Transfer", "Diária"])("permite editar e excluir %s como os demais tipos", async (nome) => {
+    mocks.listar.mockResolvedValue([nome]);
+    mount();
+    fireEvent.click(await screen.findByRole("button", { name: `Editar tipo ${nome}` }));
+    expect(screen.getByLabelText(`Novo nome de ${nome}`)).toHaveValue(nome);
+    fireEvent.click(screen.getByRole("button", { name: "Cancelar edição" }));
+    fireEvent.click(screen.getByRole("button", { name: `Excluir tipo ${nome}` }));
+    expect(screen.getByRole("button", { name: "Confirmar exclusão" })).toBeVisible();
+  });
   it("edita o catálogo sem alterar os valores dos serviços salvos", async () => {
     mocks.listar.mockResolvedValue(["Por hora"]);
     mocks.editar.mockImplementation(async () => { mocks.listar.mockResolvedValue(["Por km"]); });

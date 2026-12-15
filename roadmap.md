@@ -1,7 +1,7 @@
 # Tarefas atuais
 
 - [x] Permitir edição e exclusão confirmada dos tipos cadastrados, preservando serviços existentes.
-- [ ] Aguardar escolha sobre permitir edição e exclusão das opções padrão Transfer e Diária.
+- [x] Permitir edição e exclusão também de Transfer e Diária, conforme escolha do usuário.
 
 - [x] Acrescentar cadastro de contratações em Cadastros → Tipos, compartilhado com cliente e fornecedor.
 - [x] Conferir cadastro e reutilização nas listas, sem alterar dados reais; 36 testes passaram e a revisão não apontou correções.

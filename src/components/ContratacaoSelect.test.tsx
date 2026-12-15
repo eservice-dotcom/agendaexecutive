@@ -21,6 +21,23 @@ function renderField(label: string, initialValue = "Diária 12h") {
 }
 
 describe("Outros tipos de contratação", () => {
+  it.each(["transfer", "diaria"])("mantém a seleção quando o catálogo usa %s em minúsculas", async (value) => {
+    mocks.listar.mockResolvedValue([value]);
+    renderField("Contratação pelo cliente", value);
+    await waitFor(() => expect(screen.getByRole("combobox", { name: "Contratação pelo cliente" })).toHaveTextContent(value));
+    expect(screen.queryByLabelText("Outro tipo de contratação — Contratação pelo cliente")).not.toBeInTheDocument();
+  });
+  it.each([["Transfer", "transfer"], ["Diária", "diaria"]])("normaliza o cadastro de %s para o valor de serviço", async (nome, value) => {
+    mocks.cadastrar.mockImplementation(async () => { mocks.listar.mockResolvedValue([nome]); return nome; });
+    const change = vi.fn();
+    render(<QueryClientProvider client={new QueryClient()}><ContratacaoSelect label="Contratação pelo cliente" value={nome} onChange={change} /></QueryClientProvider>);
+    fireEvent.click(screen.getByRole("button", { name: "Cadastrar tipo — Contratação pelo cliente" }));
+    await waitFor(() => expect(change).toHaveBeenCalledWith(value));
+  });
+  it.each(["transfer", "diaria"])("preserva o valor antigo %s após excluir a opção do catálogo", (value) => {
+    renderField("Contratação pelo cliente", value);
+    expect(screen.getByLabelText("Outro tipo de contratação — Contratação pelo cliente")).toHaveValue(value);
+  });
   it("permite apagar e substituir um tipo personalizado já salvo", () => {
     renderField("Contratação pelo cliente");
     const input = screen.getByRole("textbox", { name: "Outro tipo de contratação — Contratação pelo cliente" });

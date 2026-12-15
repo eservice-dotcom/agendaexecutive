@@ -6,9 +6,6 @@ export function validarNomeContratacao(value: string): string {
   const nome = value.trim();
   if (!nome) throw new Error("Informe o nome do tipo de contratação.");
   if (nome.length > 120) throw new Error("Use até 120 caracteres no nome do tipo.");
-  if (["transfer", "diária", "diaria"].includes(nome.toLocaleLowerCase("pt-BR"))) {
-    throw new Error("Esse tipo já está disponível na lista.");
-  }
   return nome;
 }
 

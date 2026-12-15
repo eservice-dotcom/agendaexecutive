@@ -35,11 +35,11 @@ describe("Cadastro permanente de contratações", () => {
     await expect(cadastrarTipoContratacao("  Por hora  ")).resolves.toBe("Por hora");
     expect(mocks.insert).toHaveBeenCalledWith({ nome: "Por hora", user_id: "team-user" });
   });
-  it("recusa nomes vazios, longos ou já disponíveis como padrão", () => {
+  it("recusa nomes vazios ou longos e aceita os antigos padrões", () => {
     expect(() => validarNomeContratacao("  ")).toThrow("Informe o nome");
     expect(() => validarNomeContratacao("x".repeat(121))).toThrow("120 caracteres");
-    expect(() => validarNomeContratacao("TRANSFER")).toThrow("já está disponível");
-    expect(() => validarNomeContratacao("Diária")).toThrow("já está disponível");
+    expect(validarNomeContratacao("Transfer")).toBe("Transfer");
+    expect(validarNomeContratacao("Diária")).toBe("Diária");
   });
   it("informa duplicidade sem dizer que cadastrou", async () => {
     mocks.insert.mockResolvedValue({ error: { code: "23505" } });
