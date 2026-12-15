@@ -5,6 +5,7 @@ import CadastroVeiculos from "@/components/CadastroVeiculos";
 import CadastroMotoristas from "@/components/CadastroMotoristas";
 import CadastroFornecedores from "@/components/CadastroFornecedores";
 import CadastroTiposServico from "@/components/CadastroTiposServico";
+import CadastroTiposContratacao from "@/components/CadastroTiposContratacao";
 import CadastroUsuarios from "@/components/CadastroUsuarios";
 import CadastroMensagens from "@/components/CadastroMensagens";
 
@@ -75,7 +76,15 @@ const Cadastros = () => {
           <TabsContent value="veiculos"><CadastroVeiculos /></TabsContent>
           <TabsContent value="motoristas"><CadastroMotoristas /></TabsContent>
           <TabsContent value="fornecedores"><CadastroFornecedores /></TabsContent>
-          <TabsContent value="tipos"><CadastroTiposServico /></TabsContent>
+          <TabsContent value="tipos">
+            <div className="space-y-8">
+              <CadastroTiposContratacao />
+              <section className="space-y-4">
+                <h2 className="text-lg font-semibold">Tipos de serviço</h2>
+                <CadastroTiposServico />
+              </section>
+            </div>
+          </TabsContent>
           <TabsContent value="centros">
             <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
               <CadastroCentrosCusto />
