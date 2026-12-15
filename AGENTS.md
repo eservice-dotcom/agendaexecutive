@@ -6,3 +6,4 @@
 
 - Keep client hiring in the existing forma_contratacao column and supplier hiring in forma_contratacao_fornecedor; map both on create, read, edit and clone to preserve independent selections without changing legacy rules.
 - Use the shared ContratacaoSelect in service forms for built-in and manually entered hiring types, so custom text stays editable without changing legacy values or driver rules.
+- Service dialogs show both hiring fields after passengers instead of a separate Tipo selector; saving must accept blank tipo and preserve existing tipo values on edit to avoid rewriting historical classifications.

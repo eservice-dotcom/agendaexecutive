@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AgendaItem, statusFaturamentoOptions, StatusFaturamento, Passageiro, OutraDespesa } from "@/data/agendaData";
-import { updateAgendaItem, getTiposServico, getVeiculos, getMotoristas, getClientes, getFornecedores, saveMotorista, Veiculo, Motorista, Cliente, Fornecedor } from "@/data/cadastroStorage";
+import { updateAgendaItem, getVeiculos, getMotoristas, getClientes, getFornecedores, saveMotorista, Veiculo, Motorista, Cliente, Fornecedor } from "@/data/cadastroStorage";
 import { cn } from "@/lib/utils";
 import { toast } from "sonner";
 import { Pencil, Plus, Trash2, ChevronDown } from "lucide-react";
@@ -31,7 +31,6 @@ const computeHoraExtra = (horaIn?: string, horaFim?: string): string => {
 };
 
 const EditServicoDialog = ({ open, onOpenChange, item, onSaved }: EditServicoDialogProps) => {
-  const [tiposServico, setTiposServico] = useState<string[]>([]);
   const [veiculos, setVeiculos] = useState<Veiculo[]>([]);
   const [motoristas, setMotoristas] = useState<Motorista[]>([]);
   const [clientes, setClientes] = useState<Cliente[]>([]);
@@ -133,13 +132,11 @@ const EditServicoDialog = ({ open, onOpenChange, item, onSaved }: EditServicoDia
   useEffect(() => {
     if (open) {
       Promise.all([
-        getTiposServico(),
         getVeiculos(),
         getMotoristas(),
         getClientes(),
         getFornecedores(),
-      ]).then(([t, v, m, c, f]) => {
-        setTiposServico(t);
+      ]).then(([v, m, c, f]) => {
         setVeiculos(v);
         setMotoristas(m);
         setClientes(c);
@@ -376,8 +373,8 @@ const EditServicoDialog = ({ open, onOpenChange, item, onSaved }: EditServicoDia
       toast.warning("Aguarde o arquivo terminar de anexar antes de salvar.");
       return;
     }
-    if (!form.data || !form.hora || !form.cliente || !form.tipo || !form.origem || !form.destino) {
-      toast.error("Preencha os campos obrigatórios: Data, Hora, Cliente, Tipo, Origem e Destino.");
+    if (!form.data || !form.hora || !form.cliente || !form.origem || !form.destino) {
+      toast.error("Preencha os campos obrigatórios: Data, Hora, Cliente, Origem e Destino.");
       return;
     }
 
@@ -521,13 +518,19 @@ const EditServicoDialog = ({ open, onOpenChange, item, onSaved }: EditServicoDia
           </div>
 
           <div className="space-y-1">
-            <Label>Tipo *</Label>
-            <Select value={form.tipo} onValueChange={(v) => update("tipo", v)}>
-              <SelectTrigger><SelectValue placeholder="Selecione" /></SelectTrigger>
-              <SelectContent>
-                {tiposServico.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
-              </SelectContent>
-            </Select>
+            <Label>Contratação pelo cliente</Label>
+            {motoristaDiariaMsg ? (
+              <div className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-600 dark:bg-amber-900/30 dark:text-amber-300">
+                {motoristaDiariaMsg}
+              </div>
+            ) : (
+              <ContratacaoSelect label="Contratação pelo cliente" value={form.formaContratacao} onChange={(v) => update("formaContratacao", v)} />
+            )}
+          </div>
+
+          <div className="space-y-1">
+            <Label>Contratação para o fornecedor</Label>
+            <ContratacaoSelect label="Contratação para o fornecedor" value={form.formaContratacaoFornecedor} onChange={(v) => update("formaContratacaoFornecedor", v)} />
           </div>
 
           <div className="space-y-1 sm:col-span-2">
@@ -623,22 +626,6 @@ const EditServicoDialog = ({ open, onOpenChange, item, onSaved }: EditServicoDia
             {(!currentFornecedorId) && (
               <Input value={form.fornecedor} onChange={(e) => update("fornecedor", e.target.value)} placeholder="Nome do fornecedor" className="mt-1" />
             )}
-          </div>
-
-          <div className="space-y-1">
-            <Label>Contratação pelo cliente</Label>
-            {motoristaDiariaMsg ? (
-              <div className="rounded-md border border-amber-300 bg-amber-50 px-3 py-2 text-sm text-amber-800 dark:border-amber-600 dark:bg-amber-900/30 dark:text-amber-300">
-                {motoristaDiariaMsg}
-              </div>
-            ) : (
-              <ContratacaoSelect label="Contratação pelo cliente" value={form.formaContratacao} onChange={(v) => update("formaContratacao", v)} />
-            )}
-          </div>
-
-          <div className="space-y-1">
-            <Label>Contratação para o fornecedor</Label>
-            <ContratacaoSelect label="Contratação para o fornecedor" value={form.formaContratacaoFornecedor} onChange={(v) => update("formaContratacaoFornecedor", v)} />
           </div>
 
           <div className="space-y-1">
