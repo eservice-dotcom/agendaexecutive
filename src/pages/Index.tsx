@@ -108,6 +108,31 @@ const Index = () => {
     reloadData();
   }, [reloadData]);
 
+  // Quando um motorista salva hora/km pelo link, a agenda é recarregada sozinha.
+  const userId = session?.user?.id;
+  useEffect(() => {
+    if (!userId) return;
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const channel = supabase
+      .channel(`avisos-motorista-${Math.random().toString(36).slice(2)}`)
+      .on(
+        "postgres_changes",
+        { event: "INSERT", schema: "public", table: "agenda_motorista_avisos" },
+        () => {
+          clearTimeout(timer);
+          timer = setTimeout(async () => {
+            await reloadData();
+            toast.info("Um motorista informou hora e km. Agenda atualizada.");
+          }, 500);
+        },
+      )
+      .subscribe();
+    return () => {
+      clearTimeout(timer);
+      supabase.removeChannel(channel);
+    };
+  }, [reloadData, userId]);
+
   const motoristas = useMemo(
     () => [...new Set(agendaData.map((i) => i.motorista))].filter(Boolean).sort() as string[],
     [agendaData]

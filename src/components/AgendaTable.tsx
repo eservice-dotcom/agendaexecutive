@@ -126,6 +126,7 @@ const mapAgendaRow = (row: any): AgendaItem => ({
   comprovanteEstacionamentoUrls: Array.isArray(row.comprovante_estacionamento_urls)
     ? row.comprovante_estacionamento_urls.filter(Boolean)
     : [],
+  linkMotoristaToken: row.link_motorista_token || "",
 });
 
 const MESSAGED_STORAGE_KEY = "whatsapp_messaged_driver_v1";
@@ -228,6 +229,23 @@ const AgendaTable = ({ items, onEdited, hideFinancials, onClone }: AgendaTablePr
     if (!session?.user) return;
     await supabase.from("editing_locks").delete().eq("item_id", itemId).eq("user_id", session.user.id);
   }, [session]);
+
+  // Renova a reserva enquanto a edição está aberta, para que o link do motorista
+  // não grave por cima de um formulário aberto há mais de 5 minutos.
+  const editItemId = editItem?.id;
+  const lockUserId = session?.user?.id;
+  useEffect(() => {
+    if (!editItemId || !lockUserId) return;
+    const timer = setInterval(() => {
+      supabase
+        .from("editing_locks")
+        .update({ locked_at: new Date().toISOString() })
+        .eq("item_id", editItemId)
+        .eq("user_id", lockUserId)
+        .then(() => {});
+    }, 2 * 60 * 1000);
+    return () => clearInterval(timer);
+  }, [editItemId, lockUserId]);
 
   const handleDelete = async () => {
     if (!deleteItemId) return;
@@ -347,7 +365,7 @@ const AgendaTable = ({ items, onEdited, hideFinancials, onClone }: AgendaTablePr
       fornecedorNome={fornecedorWhatsapp?.nome || ""}
       items={fornecedorWhatsapp?.items || []}
     />
-    <EditServicoDialog open={!!editItem} onOpenChange={(v) => { if (!v) { if (editItem) releaseLock(editItem.id); setEditItem(null); } }} item={editItem} onSaved={() => { if (editItem) releaseLock(editItem.id); onEdited?.(); }} />
+    <EditServicoDialog open={!!editItem} onOpenChange={(v) => { if (!v) { if (editItem) releaseLock(editItem.id); setEditItem(null); } }} item={editItem} onSaved={() => { onEdited?.(); }} />
     <div className="overflow-x-auto overflow-y-auto rounded-lg border border-border bg-card shadow-sm max-h-[70vh]">
       <table className="w-full caption-bottom text-[9px]" style={{ tableLayout: 'fixed' }}>
         <colgroup>

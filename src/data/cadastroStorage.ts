@@ -388,6 +388,7 @@ export const getAgendaItems = async (): Promise<AgendaItem[]> => {
     comprovanteEstacionamentoUrls: Array.isArray((item as any).comprovante_estacionamento_urls)
       ? (item as any).comprovante_estacionamento_urls.filter(Boolean)
       : [],
+    linkMotoristaToken: (item as any).link_motorista_token || "",
   }));
 };
 

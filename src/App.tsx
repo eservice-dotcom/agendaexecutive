@@ -13,6 +13,7 @@ import Cotacoes from "./pages/Cotacoes";
 import Contratos from "./pages/Contratos";
 import Faturas from "./pages/Faturas";
 import MobileContas from "./pages/MobileContas";
+import MotoristaServico from "./pages/MotoristaServico";
 
 const queryClient = new QueryClient();
 
@@ -46,6 +47,7 @@ const App = () => (
             <Route path="/contratos" element={<ProtectedRoute><Contratos /></ProtectedRoute>} />
             <Route path="/faturas" element={<ProtectedRoute><Faturas /></ProtectedRoute>} />
             <Route path="/m" element={<MobileContas />} />
+            <Route path="/motorista/:token" element={<MotoristaServico />} />
             <Route path="*" element={<NotFound />} />
           </Routes>
         </BrowserRouter>

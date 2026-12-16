@@ -64,6 +64,27 @@
       "when": 1797331268428,
       "tag": "0008_allow_hiring_catalog_edit_delete",
       "breakpoints": true
+    },
+    {
+      "idx": 9,
+      "version": "7",
+      "when": 1797429038480,
+      "tag": "0009_driver_service_link",
+      "breakpoints": true
+    },
+    {
+      "idx": 10,
+      "version": "7",
+      "when": 1797429497258,
+      "tag": "0010_allow_editing_lock_renewal",
+      "breakpoints": true
+    },
+    {
+      "idx": 11,
+      "version": "7",
+      "when": 1797429517484,
+      "tag": "0011_optimize_editing_lock_renewal_policy",
+      "breakpoints": true
     }
   ]
 }

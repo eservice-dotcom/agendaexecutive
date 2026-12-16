@@ -44,6 +44,7 @@ export type Database = {
           km_fim_fornecedor: number | null
           km_in: number | null
           km_in_fornecedor: number | null
+          link_motorista_token: string
           mensagem_enviada: string | null
           motorista: string
           observacoes: string | null
@@ -100,6 +101,7 @@ export type Database = {
           km_fim_fornecedor?: number | null
           km_in?: number | null
           km_in_fornecedor?: number | null
+          link_motorista_token?: string
           mensagem_enviada?: string | null
           motorista: string
           observacoes?: string | null
@@ -155,6 +157,7 @@ export type Database = {
           km_fim_fornecedor?: number | null
           km_in?: number | null
           km_in_fornecedor?: number | null
+          link_motorista_token?: string
           mensagem_enviada?: string | null
           motorista?: string
           observacoes?: string | null
@@ -180,6 +183,25 @@ export type Database = {
           valor_km_extra?: number
           valor_km_extra_fornecedor?: number
           veiculo?: string
+        }
+        Relationships: []
+      }
+      agenda_motorista_avisos: {
+        Row: {
+          agenda_item_id: string
+          created_at: string
+          id: number
+        }
+        ComputedFields: never
+        Insert: {
+          agenda_item_id: string
+          created_at?: string
+          id?: never
+        }
+        Update: {
+          agenda_item_id?: string
+          created_at?: string
+          id?: never
         }
         Relationships: []
       }
@@ -1385,6 +1407,16 @@ export type Database = {
         }[]
       }
       is_team_member: { Args: Record<PropertyKey, never>; Returns: boolean }
+      registrar_dados_motorista: {
+        Args: {
+          p_hora_fim: string
+          p_hora_in: string
+          p_km_fim: number
+          p_km_in: number
+          p_token: string
+        }
+        Returns: string
+      }
     }
     Enums: {
       [_ in never]: never

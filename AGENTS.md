@@ -11,3 +11,6 @@
 - Cadastros exposes only hiring types in its dedicated tab, not legacy service types; it shares the catalog and user-scoped query key with both service selectors.
 - Hiring catalog edits and deletions change catalog rows only, not existing service text; require team membership and verify a returned row before announcing success.
 - All hiring options, including former defaults, come only from the persisted catalog so deletion is effective; preserve legacy transfer/diaria values when selecting their original names.
+- The public /motorista/:token page talks only to the driver-service function, which resolves the per-service link_motorista_token and writes through the service_role-only registrar_dados_motorista RPC; anon gets no table access, and the RPC refuses deleted, billed or currently locked services so office edits are not overwritten.
+- The agenda reloads on INSERTs to the small agenda_motorista_avisos doorbell table, not on agenda_items changes, because this backend's realtime schema has no realtime.send/messages and agenda rows are large and bulk-written.
+- Driver links are built by src/lib/driverLink.ts and point to the published site when generated from a preview host, since previews sit behind the platform sign-in.

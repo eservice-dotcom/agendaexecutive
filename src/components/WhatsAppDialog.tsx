@@ -4,7 +4,8 @@ import { Textarea } from "@/components/ui/textarea";
 import { getMensagens } from "@/data/mensagensData";
 import { AgendaItem } from "@/data/agendaData";
 import { useState, useMemo } from "react";
-import { MessageCircle, Send, FileText, CalendarDays, Paperclip, ExternalLink } from "lucide-react";
+import { MessageCircle, Send, FileText, CalendarDays, Paperclip, ExternalLink, Link2 } from "lucide-react";
+import { buildDriverLink, buildDriverLinkMessage } from "@/lib/driverLink";
 import { toast } from "sonner";
 
 const collectAttachmentUrls = (i: Partial<AgendaItem> | null | undefined): string[] => {
@@ -48,7 +49,8 @@ const replacePlaceholders = (texto: string, item: AgendaItem) => {
     .replace(/{tipo}/g, item.tipo || "—")
     .replace(/{voos}/g, voos)
     .replace(/{passageiros}/g, passageiros)
-    .replace(/{observacoes}/g, item.observacoes || "—");
+    .replace(/{observacoes}/g, item.observacoes || "—")
+    .replace(/{link_motorista}/g, item.linkMotoristaToken ? buildDriverLink(item.linkMotoristaToken) : "—");
 };
 
 const buildConsolidatedMessage = (items: AgendaItem[]) => {
@@ -106,6 +108,7 @@ const WhatsAppDialog = ({ open, onOpenChange, item, allItems = [], onSent }: Wha
   const [selectedId, setSelectedId] = useState<string | null>(null);
   const [mensagemFinal, setMensagemFinal] = useState("");
   const [modoConsolidado, setModoConsolidado] = useState(false);
+  const [modoLink, setModoLink] = useState(false);
   const mensagens = getMensagens();
 
   const sameDayItems = useMemo(() => {
@@ -142,8 +145,19 @@ const WhatsAppDialog = ({ open, onOpenChange, item, allItems = [], onSent }: Wha
 
   if (!item) return null;
 
+  const linkItems = allDriverDayItems.some((i) => i.id === item.id) ? allDriverDayItems : [item];
+  const linkDisponivel = linkItems.some((i) => i.linkMotoristaToken);
+
+  const handleLink = () => {
+    setSelectedId(null);
+    setModoConsolidado(false);
+    setModoLink(true);
+    setMensagemFinal(buildDriverLinkMessage(linkItems));
+  };
+
   const handleSelectTemplate = (id: string) => {
     setModoConsolidado(false);
+    setModoLink(false);
     const template = mensagens.find((m) => m.id === id);
     if (template) {
       setSelectedId(id);
@@ -153,6 +167,7 @@ const WhatsAppDialog = ({ open, onOpenChange, item, allItems = [], onSent }: Wha
 
   const handleConsolidado = () => {
     setSelectedId(null);
+    setModoLink(false);
     setModoConsolidado(true);
     setMensagemFinal(buildConsolidatedMessage(allDriverDayItems));
   };
@@ -196,12 +211,20 @@ const WhatsAppDialog = ({ open, onOpenChange, item, allItems = [], onSent }: Wha
     }
 
     if (item) {
-      onSent?.(item, modoConsolidado ? allDriverDayItems : undefined);
+      onSent?.(
+        item,
+        modoConsolidado
+          ? allDriverDayItems
+          : modoLink
+            ? linkItems.filter((i) => i.linkMotoristaToken)
+            : undefined,
+      );
     }
     onOpenChange(false);
     setSelectedId(null);
     setMensagemFinal("");
     setModoConsolidado(false);
+    setModoLink(false);
   };
 
   const handleClose = (v: boolean) => {
@@ -210,6 +233,7 @@ const WhatsAppDialog = ({ open, onOpenChange, item, allItems = [], onSent }: Wha
       setSelectedId(null);
       setMensagemFinal("");
       setModoConsolidado(false);
+      setModoLink(false);
     }
   };
 
@@ -252,6 +276,27 @@ const WhatsAppDialog = ({ open, onOpenChange, item, allItems = [], onSent }: Wha
             </button>
           )}
 
+          {linkDisponivel && (
+            <button
+              onClick={handleLink}
+              className={`flex items-center gap-2 w-full rounded-md border p-3 text-left text-sm transition-colors ${
+                modoLink
+                  ? "border-primary bg-primary/5"
+                  : "border-border hover:border-primary/40 hover:bg-muted/50"
+              }`}
+            >
+              <Link2 className={`h-4 w-4 shrink-0 ${modoLink ? "text-primary" : "text-muted-foreground"}`} />
+              <div>
+                <p className="font-medium text-foreground">Link para o motorista informar hora e km</p>
+                <p className="mt-0.5 text-xs text-muted-foreground">
+                  {linkItems.length > 1
+                    ? `Envia um link por serviço do dia (${linkItems.length} serviços); o que ele preencher entra na agenda`
+                    : "Envia o link com os dados do atendimento; o que ele preencher entra na agenda"}
+                </p>
+              </div>
+            </button>
+          )}
+
           <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Selecione uma mensagem</p>
           <div className="grid gap-2 max-h-64 overflow-y-auto pr-1">
             {mensagens.map((msg) => (
@@ -273,7 +318,7 @@ const WhatsAppDialog = ({ open, onOpenChange, item, allItems = [], onSent }: Wha
             ))}
           </div>
 
-          {(selectedId || modoConsolidado) && (
+          {(selectedId || modoConsolidado || modoLink) && (
             <div className="space-y-2">
               <p className="text-xs font-semibold text-muted-foreground uppercase tracking-wide">Pré-visualização (editável)</p>
               <Textarea

@@ -10,3 +10,6 @@
 - [x] Adicionar Cadastrar tipo nos campos de cliente e fornecedor, compartilhando as opções.
 - [x] Testar cadastro, reutilização e erros nos dois campos e conferir a revisão.
 - [x] Isolar as opções em cache por conta e removê-las ao trocar de usuário, conforme a revisão.
+- [x] Criar link do motorista (dados do atendimento + hora e km inicial/final) enviado pelo WhatsApp.
+- [x] Gravar o que o motorista informa direto na agenda e recarregar a agenda sozinha.
+- [x] Conferir o fluxo completo na tela e remover o serviço e o usuário de teste.
