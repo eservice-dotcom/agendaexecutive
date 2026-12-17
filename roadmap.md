@@ -22,7 +22,7 @@
 - [x] Reconhecer contas já lançadas e pagas e transferências entre contas da empresa; conferido com o OFX do C6 Bank.
 - [x] PIX do C6 com nome: campo "Extrato em PDF com os nomes" completa o OFX (conferido com os PDFs de agosto e de 01/09 a 17/12/2026: 299 linhas com nome).
 - [x] PDF do C6 de 180 dias (20/06 a 17/12/2026): 734 lançamentos iguais aos do OFX, nenhum PIX sem nome.
-- [ ] Proposta das 304 linhas do C6: 203 já registradas em 17/12/2026 com aprovação (185 despesas, 5 aportes, 12 ignoradas, 1 recebimento do Senado ligado à conta existente). Faltam: 29 pagamentos retidos (fornecedores de serviço que pagam várias contas já lançadas, Itaú e linhas com conta parecida), PJBank, as saídas "a confirmar" e as entradas de clientes.
+- [ ] Proposta das 304 linhas do C6 (17/12/2026): lançadas com aprovação as de confiança alta/média, Itaú (Commander e cartão Latam, com seguro descontado), Senado/PayGo e os 2 PIX de Andre Machado (já baixados em contas de Millena Marques). Linha que quita várias contas é gravada em extrato_lancamentos com uma linha por conta, chave "<chave>|boleto:conta-<id>". Faltam: ligar 9 PIX de fornecedores às contas de O.S. (aguarda aprovação), Rubens R$ 413, Agenciatur R$ 2.640, 15 linhas com conta parecida, PJBank, saídas "a confirmar" e entradas de clientes.
 - [ ] Receber exemplos dos demais bancos/cartões para conferir OFX e PDF reais (aguarda arquivos do usuário).
 - [x] Crédito de boleto que junta várias faturas: dividido por boleto com o relatório de boletos pagos do C6 (conferido com 40 boletos de 01/08 a 17/12/2026).
 - [x] Relatório de boletos em CSV (20/06 a 31/07/2026): 40 boletos, R$ 104.018,00, fecham com os 18 créditos restantes; campo aceita PDF e CSV, vários arquivos.
