@@ -21,6 +21,12 @@ export function agruparLinhas(itens: { str: string; x: number; y: number; w: num
   return saida.map((t) => t.replace(/\s+/g, " ").trim()).filter(Boolean);
 }
 
+/** Posição de leitura de um texto do PDF; em página deitada (texto girado 90°) a linha corre no eixo vertical. */
+export function posicaoTexto(str: string, t: number[], w: number) {
+  const girado = Math.abs(t[1]) > Math.abs(t[0]);
+  return girado ? { str, x: t[5], y: -t[4], w } : { str, x: t[4], y: t[5], w };
+}
+
 export async function lerLinhasPdf(buffer: ArrayBuffer): Promise<string[]> {
   const pdfjsLib: any = await import("pdfjs-dist");
   const worker = await import("pdfjs-dist/build/pdf.worker.min.mjs?url");
@@ -29,9 +35,7 @@ export async function lerLinhasPdf(buffer: ArrayBuffer): Promise<string[]> {
   const linhas: string[] = [];
   for (let p = 1; p <= pdf.numPages; p++) {
     const content = await (await pdf.getPage(p)).getTextContent();
-    linhas.push(...agruparLinhas(content.items.map((i: any) => ({
-      str: i.str, x: i.transform[4], y: i.transform[5], w: i.width || 0,
-    }))));
+    linhas.push(...agruparLinhas(content.items.map((i: any) => posicaoTexto(i.str, i.transform, i.width || 0))));
   }
   return linhas;
 }

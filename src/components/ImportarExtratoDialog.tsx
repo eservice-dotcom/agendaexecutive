@@ -10,9 +10,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import {
-  BANCOS_EXTRATO, CHAVE_SALDO_FATURA, addMeses, contasCandidatas, contasJaPagas, decodeExtrato, pareceFaturaCartao, pareceTransferenciaPropria, parseFaturaPdf,
+  BANCOS_EXTRATO, CHAVE_SALDO_FATURA, addMeses, chaveDoCredito, contasCandidatas, contasJaPagas, decodeExtrato, dividirCreditosBoleto, mesmoPagador, parseRelatorioBoletos, pareceFaturaCartao, pareceTransferenciaPropria, parseFaturaPdf,
   parseOfx, planejarFatura, sugerirClassificacao, toCents, TRANSFERENCIA_PROPRIA,
-  type ContaAberta, type HistoricoExtrato, type LinhaExtrato, type OrigemExtrato,
+  type BoletoPago, type ContaAberta, type ExtratoLido, type HistoricoExtrato, type LinhaExtrato, type OrigemExtrato,
 } from "@/lib/extrato";
 
 type ContaPagar = ContaAberta & { fornecedor: string; descritivo: string };
@@ -83,6 +83,9 @@ export default function ImportarExtratoDialog({
   const [linhas, setLinhas] = useState<Linha[]>([]);
   const [arquivo, setArquivo] = useState("");
   const [salvando, setSalvando] = useState(false);
+  const [extratoLido, setExtratoLido] = useState<ExtratoLido | null>(null);
+  const [boletos, setBoletos] = useState<BoletoPago[]>([]);
+  const [arquivoBoletos, setArquivoBoletos] = useState("");
   const [forma, setForma] = useState<FormaFatura>("integral");
   const [totalFatura, setTotalFatura] = useState("");
   const [pagoFatura, setPagoFatura] = useState("");
@@ -104,7 +107,13 @@ export default function ImportarExtratoDialog({
     () => new Set((registros.data ?? []).map((r) => `${r.conta}|${r.origem}|${r.chave}`)),
     [registros.data],
   );
-  const visiveis = linhas.filter((l) => !importadas.has(`${conta}|${origem}|${l.chave}`));
+  // Crédito de boleto já conferido boleto a boleto não volta inteiro, e vice-versa.
+  const divididas = useMemo(
+    () => new Set((registros.data ?? []).filter((r) => chaveDoCredito(r.chave) !== r.chave).map((r) => `${r.conta}|${r.origem}|${chaveDoCredito(r.chave)}`)),
+    [registros.data],
+  );
+  const visiveis = linhas.filter((l) => !importadas.has(`${conta}|${origem}|${l.chave}`)
+    && !(l.chaveOrigem ? importadas.has(`${conta}|${origem}|${l.chaveOrigem}`) : divididas.has(`${conta}|${origem}|${l.chave}`)));
   const ocultas = linhas.length - visiveis.length;
   const confirmadas = visiveis.filter((l) => l.confirmado && pronta(l));
 
@@ -150,24 +159,21 @@ export default function ImportarExtratoDialog({
       return { ...nova, confirmado: nova.confirmado && pronta(nova) };
     }));
 
-  const lerArquivo = async (file: File | undefined) => {
-    if (!file) return;
-    try {
-      const buffer = await file.arrayBuffer();
-      const ehPdf = /\.pdf$/i.test(file.name) || file.type === "application/pdf";
-      const lido = ehPdf
-        ? parseFaturaPdf(await (await import("@/lib/pdfLinhas")).lerLinhasPdf(buffer))
-        : parseOfx(decodeExtrato(buffer));
-      if (!lido.linhas.length) throw new Error("Nenhum lançamento encontrado no arquivo.");
+  // Com o pagador do boleto identificado, só sugere sozinho uma conta do mesmo cliente.
+  const doPagador = (l: LinhaExtrato) => (c: ContaPagar | ContaReceber) =>
+    !l.pagador || mesmoPagador("cliente" in c ? c.cliente : "", l.pagador);
+
+  const montarLinhas = (lido: ExtratoLido, lista: BoletoPago[]) => {
       const usadas = new Set<string>();
       const historico = registros.data ?? [];
-      setLinhas(lido.linhas.map((l) => {
+      const base = lido.origem === "conta" ? dividirCreditosBoleto(lido.linhas, lista) : lido.linhas;
+      setLinhas(base.map((l) => {
         const entradaCartao = lido.origem === "cartao" && l.valor > 0;
         const candidata = entradaCartao ? undefined
-          : contasCandidatas(l, contasDe(l.valor < 0), 30).find((c) => !usadas.has(c.id));
+          : contasCandidatas(l, contasDe(l.valor < 0), 30).filter(doPagador(l)).find((c) => !usadas.has(c.id));
         if (candidata) usadas.add(candidata.id);
         const paga = entradaCartao || candidata ? undefined
-          : contasJaPagas(l, contasDe(l.valor < 0)).find((c) => !usadas.has(c.id));
+          : contasJaPagas(l, contasDe(l.valor < 0), l.pagador ? 15 : 7).filter(doPagador(l)).find((c) => !usadas.has(c.id));
         if (paga) usadas.add(paga.id);
         const sugestao = sugerirClassificacao(l, historico);
         const transferencia = lido.origem === "conta" && pareceTransferenciaPropria(l, historico);
@@ -177,12 +183,42 @@ export default function ImportarExtratoDialog({
           aviso: pagaFatura ? "Parece pagamento de fatura de cartão. As compras entram pela fatura, por isso a sugestão é ignorar." : undefined,
           acao: transferencia ? "transferencia" : entradaCartao || pagaFatura ? "ignorar" : candidata ? "baixar" : paga ? "conferida" : "novo",
           contaId: pagaFatura || transferencia ? "" : candidata?.id ?? paga?.id ?? "",
-          contraparte: sugestao?.contraparte || l.descricao.slice(0, 80),
+          contraparte: l.pagador || sugestao?.contraparte || l.descricao.slice(0, 80),
           centro: sugestao?.centro ?? "",
           subgrupo: sugestao?.subgrupo ?? "",
           confirmado: false,
         };
       }));
+  };
+
+  const lerBoletos = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const lista = parseRelatorioBoletos(await (await import("@/lib/pdfLinhas")).lerLinhasPdf(await file.arrayBuffer()));
+      if (!lista.length) throw new Error("Nenhum boleto pago encontrado no arquivo.");
+      setBoletos(lista);
+      setArquivoBoletos(file.name);
+      if (extratoLido) montarLinhas(extratoLido, lista);
+    } catch (e) {
+      toast({
+        title: "Não foi possível ler o relatório de boletos",
+        description: e instanceof Error ? e.message : "Arquivo inválido.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const lerArquivo = async (file: File | undefined) => {
+    if (!file) return;
+    try {
+      const buffer = await file.arrayBuffer();
+      const ehPdf = /\.pdf$/i.test(file.name) || file.type === "application/pdf";
+      const lido = ehPdf
+        ? parseFaturaPdf(await (await import("@/lib/pdfLinhas")).lerLinhasPdf(buffer))
+        : parseOfx(decodeExtrato(buffer));
+      if (!lido.linhas.length) throw new Error("Nenhum lançamento encontrado no arquivo.");
+      setExtratoLido(lido);
+      montarLinhas(lido, boletos);
       setOrigem(lido.origem);
       setForma("integral");
       setBaixasSaldo([]);
@@ -196,6 +232,7 @@ export default function ImportarExtratoDialog({
     } catch (e) {
       setLinhas([]);
       setArquivo("");
+      setExtratoLido(null);
       toast({
         title: "Não foi possível ler o extrato",
         description: e instanceof Error ? e.message : "Arquivo inválido.",
@@ -408,6 +445,17 @@ export default function ImportarExtratoDialog({
               <option value="cartao">Cartão de crédito</option>
             </select>
           </div>
+          {origem === "conta" && (
+            <div className="sm:col-span-2">
+              <Label htmlFor="extrato-boletos">Relatório de boletos pagos (opcional)</Label>
+              <Input id="extrato-boletos" type="file" accept=".pdf,.PDF" disabled={!contasProntas || !registros.isSuccess} onChange={(e) => { lerBoletos(e.target.files?.[0]); e.target.value = ""; }} />
+              <p className="mt-1 text-xs text-muted-foreground">
+                {arquivoBoletos
+                  ? `${arquivoBoletos}: ${boletos.length} boleto(s) lido(s)${extratoLido ? `, ${linhas.filter((l) => l.pagador).length} identificado(s) neste extrato` : ""}.`
+                  : "PDF do banco com os boletos pagos. Cada crédito de boleto do extrato passa a mostrar o cliente, um boleto por linha."}
+              </p>
+            </div>
+          )}
           {origem === "cartao" && (
             <div>
               <Label htmlFor="extrato-vencimento">Vencimento da fatura</Label>
@@ -541,7 +589,7 @@ export default function ImportarExtratoDialog({
               {visiveis.map((l, i) => {
                 const saida = l.valor < 0;
                 const candidatas = contasCandidatas(l, contasDe(saida));
-                const pagas = contasJaPagas(l, contasDe(saida));
+                const pagas = contasJaPagas(l, contasDe(saida), l.pagador ? 15 : 7);
                 const centros = saida ? centrosCusto : centrosReceita;
                 const centroId = centros.find((c) => c.nome === l.centro)?.id;
                 const subgrupos = (saida ? subgruposCusto : subgruposReceita).filter((s) => s.centroId === centroId);

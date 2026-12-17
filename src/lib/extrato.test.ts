@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { contasCandidatas, parseOfx, sugerirClassificacao } from "./extrato";
+import { chaveDoCredito, dividirCreditosBoleto, mesmoPagador, parseRelatorioBoletos } from "./extrato";
 
 const ofxConta = `OFXHEADER:100
 <OFX><BANKMSGSRSV1><STMTTRNRS><STMTRS><BANKACCTFROM><BANKID>0336<ACCTID>12345</BANKACCTFROM>
@@ -175,5 +176,52 @@ describe("sugestão automática de baixa", () => {
     const contas = [conta("dezembro", "2026-12-27"), conta("julho", "2026-07-10")];
     expect(contasCandidatas(linha, contas, 30).map((c) => c.id)).toEqual(["julho"]);
     expect(contasCandidatas(linha, contas).map((c) => c.id)).toEqual(["julho", "dezembro"]);
+  });
+});
+
+describe("relatório de boletos pagos", () => {
+  // Linhas reais do relatório do C6 Bank, como o leitor de PDF as entrega.
+  const linhas = ["Nosso Data de Data de Data de Data de pagamento/ Valor da Acréscimo/ Valor de", "Quem pagará o boleto", "Status Carteira Seu número", "número crédito emissão vencimento cancelamento emissão Decréscimo liquidação", "Pago", "BONDI TECNOLOGIA S.A.", "10 01KWTEH7EP 320047000 03/08/2026 05/07/2026 03/08/2026 03/08/2026 R$ 946,00 + R$ 0,00 R$ 946,00", "BOLETO", "Pago", "BONDI TECNOLOGIA S.A.", "10 01KXBXM7TY 321757879 10/08/2026 12/07/2026 07/08/2026", "07/08/2026 R$ 4.860,00 + R$ 0,00 R$ 4.860,00", "BOLETO", "Pago", "BONDI TECNOLOGIA S.A.", "10 01KXBXJ4MZ 321757871 10/08/2026 12/07/2026 10/08/2026", "10/08/2026 R$ 20.000,00 + R$ 0,00 R$ 20.000,00", "BOLETO", "Pago", "LIBRA TRANSPORTES LTDA", "10 01KYJK6T5F 324724077 11/08/2026 27/07/2026 10/08/2026", "10/08/2026 R$ 1.442,67 + R$ 0,00 R$ 1.442,67", "BOLETO", "SHIFT MOBILIDADE CORPORATIVA Pago", "10 01KXEDSM0Y 321814154 13/08/2026 13/07/2026 12/08/2026", "12/08/2026 R$ 426,00 + R$ 0,00 R$ 426,00", "E AGENCIAME", "BOLETO"];
+
+  it("lê nosso número, pagador, data de crédito e valor de cada boleto", () => {
+    const boletos = parseRelatorioBoletos(linhas);
+    expect(boletos).toHaveLength(5);
+    expect(boletos[0]).toEqual({ nossoNumero: "320047000", pagador: "BONDI TECNOLOGIA S.A.", credito: "2026-08-03", valor: 946 });
+    expect(boletos[3]).toEqual({ nossoNumero: "324724077", pagador: "LIBRA TRANSPORTES LTDA", credito: "2026-08-11", valor: 1442.67 });
+    expect(boletos[4].pagador).toBe("SHIFT MOBILIDADE CORPORATIVA E AGENCIAME");
+  });
+
+  const boleto = (nossoNumero: string, pagador: string, valor: number, credito = "2026-08-27") => ({ nossoNumero, pagador, valor, credito });
+  const credito = (chave: string, valor: number, data = "2026-08-27") => ({ chave, data, valor, descricao: "Ref. Liq. Boleto Comp Externo" });
+
+  it("divide um crédito que junta vários boletos do dia em uma linha por boleto", () => {
+    const partes = dividirCreditosBoleto(
+      [credito("a", 1850), { chave: "p", data: "2026-08-27", valor: -50, descricao: "TARIFA" }],
+      [boleto("1", "SHIFT", 1470), boleto("2", "BONDI", 380)],
+    );
+    expect(partes.map((l) => [l.chave, l.valor, l.pagador])).toEqual([
+      ["a|boleto:1", 1470, "SHIFT"], ["a|boleto:2", 380, "BONDI"], ["p", -50, undefined],
+    ]);
+    expect(partes[0].chaveOrigem).toBe("a");
+    expect(chaveDoCredito(partes[0].chave)).toBe("a");
+  });
+
+  it("casa primeiro o crédito de valor igual a um boleto e soma os demais", () => {
+    const partes = dividirCreditosBoleto(
+      [credito("a", 600), credito("b", 500)],
+      [boleto("1", "X", 100), boleto("2", "Y", 500), boleto("3", "Z", 500)],
+    );
+    expect(partes.map((l) => l.chave)).toEqual(["a|boleto:1", "a|boleto:3", "b|boleto:2"]);
+  });
+
+  it("deixa como veio o crédito que não fecha com os boletos do dia", () => {
+    const linhasExtrato = [credito("a", 999), credito("b", 380, "2026-08-28")];
+    expect(dividirCreditosBoleto(linhasExtrato, [boleto("1", "X", 1470), boleto("2", "Y", 380)])).toEqual(linhasExtrato);
+  });
+
+  it("reconhece o mesmo pagador pela primeira palavra do nome", () => {
+    expect(mesmoPagador("BONDI TECNOLOGIA S.A.", "Bondi Tecnologia em Trasporte Ltda")).toBe(true);
+    expect(mesmoPagador("SHIFT MOBILIDADE", "LIBRA TRANSPORTES")).toBe(false);
+    expect(mesmoPagador("", "")).toBe(false);
   });
 });

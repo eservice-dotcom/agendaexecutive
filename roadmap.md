@@ -22,4 +22,6 @@
 - [x] Reconhecer contas já lançadas e pagas e transferências entre contas da empresa; conferido com o OFX do C6 Bank.
 - [ ] PIX enviado do C6 vem sem nome do favorecido: 349 linhas sem sugestão (aguarda extrato do C6 em outro formato ou classificação pelo usuário).
 - [ ] Receber exemplos dos demais bancos/cartões para conferir OFX e PDF reais (aguarda arquivos do usuário).
-- [ ] Baixa de um depósito em várias faturas e baixa parcial pelo extrato (ainda não feito).
+- [x] Crédito de boleto que junta várias faturas: dividido por boleto com o relatório de boletos pagos do C6 (conferido com 40 boletos de 01/08 a 17/12/2026).
+- [ ] Relatório de boletos de 20/06 a 31/07/2026 para identificar os 18 créditos restantes (aguarda arquivo do usuário).
+- [ ] Baixa parcial de conta a receber pelo extrato (ainda não feito).

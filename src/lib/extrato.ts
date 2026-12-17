@@ -5,6 +5,8 @@ export interface LinhaExtrato {
   data: string; // yyyy-mm-dd
   valor: number; // negativo = saída, positivo = entrada
   descricao: string;
+  pagador?: string; // quem pagou o boleto, quando o relatório de boletos identifica o crédito
+  chaveOrigem?: string; // chave do crédito do extrato de que esta linha é uma parte
 }
 
 export interface ExtratoLido {
@@ -288,4 +290,111 @@ export function pareceTransferenciaPropria(linha: LinhaExtrato, historico: Histo
   const chave = normalizarDescricao(linha.descricao);
   if (/MESMA TITULARIDADE|ENTRE CONTAS|CONTA PROPRIA|EXECUTIVE SERVICE/.test(chave)) return true;
   return !!chave && historico.some((h) => h.contraparte === TRANSFERENCIA_PROPRIA && normalizarDescricao(h.descricao) === chave);
+}
+
+/** Boleto pago listado no relatório de boletos do banco (francesinha). */
+export interface BoletoPago {
+  nossoNumero: string;
+  pagador: string;
+  credito: string; // yyyy-mm-dd em que o dinheiro caiu na conta
+  valor: number; // valor de liquidação
+}
+
+const SEPARADOR_BOLETO = "|boleto:";
+const limparPagador = (t: string) => t
+  .replace(/\b\d+ ?\/ ?\d+\b/g, " ") // número da página
+  .split(" ")
+  .filter((p) => p && !/^(pago|boleto|pix)$/i.test(p) && !/^\d+$/.test(p) && !(p.length >= 8 && /^[0-9A-Z]+$/.test(p) && /\d/.test(p)))
+  .join(" ").trim();
+
+/**
+ * Lê o relatório de boletos pagos (francesinha) do banco: uma entrada por boleto com nosso número, pagador,
+ * data de crédito e valor de liquidação. O nome do pagador pode vir quebrado antes e depois da linha dos valores.
+ */
+export function parseRelatorioBoletos(linhasTexto: string[]): BoletoPago[] {
+  const texto = linhasTexto.join(" ").replace(/\s+/g, " ");
+  const rx = /(\d{8,12}) (\d{2})\/(\d{2})\/(\d{4})(?: \d{2}\/\d{2}\/\d{4}){3} R\$ ?[\d.]+,\d{2} [+-] ?R\$ ?[\d.]+,\d{2} R\$ ?([\d.]+,\d{2})/g;
+  const boletos: BoletoPago[] = [];
+  let fim = 0;
+  for (const m of texto.matchAll(rx)) {
+    let trecho = texto.slice(fim, m.index);
+    fim = m.index + m[0].length;
+    const cabecalho = trecho.toLowerCase().lastIndexOf("liquidação");
+    let resto = "";
+    if (cabecalho >= 0) {
+      resto = trecho.slice(0, cabecalho).split(/Quem pagará/i)[0];
+      trecho = trecho.slice(cabecalho + "liquidação".length);
+    }
+    // O que vem antes de "BOLETO" ainda é a continuação do nome do boleto anterior.
+    const corte = (resto || trecho).search(/\bBOLETO\b/);
+    const origemCauda = resto || trecho;
+    if (corte >= 0 && boletos.length) {
+      const cauda = limparPagador(origemCauda.slice(0, corte));
+      if (cauda) boletos[boletos.length - 1].pagador += ` ${cauda}`;
+    }
+    const inicio = resto ? trecho : corte >= 0 ? trecho.slice(corte + 6).replace(/^ [0-9A-Z](?= )/, "") : trecho;
+    boletos.push({
+      nossoNumero: m[1],
+      pagador: limparPagador(inicio),
+      credito: `${m[4]}-${m[3]}-${m[2]}`,
+      valor: Number(m[5].replace(/\./g, "").replace(",", ".")),
+    });
+  }
+  const sobra = texto.slice(fim);
+  const corte = sobra.search(/\bBOLETO\b/);
+  if (corte >= 0 && boletos.length) {
+    const cauda = limparPagador(sobra.slice(0, corte));
+    if (cauda) boletos[boletos.length - 1].pagador += ` ${cauda}`;
+  }
+  return boletos.map((b) => ({ ...b, pagador: b.pagador.trim() }));
+}
+
+export const pareceCreditoBoleto = (l: LinhaExtrato) => l.valor > 0 && /boleto/i.test(l.descricao);
+
+/** Chave do crédito do extrato a que uma linha de boleto pertence (a própria chave, quando não é uma parte). */
+export const chaveDoCredito = (chave: string) => chave.split(SEPARADOR_BOLETO)[0];
+
+/** Mesmo pagador quando a primeira palavra do nome coincide (o banco abrevia e corta a razão social). */
+export function mesmoPagador(a: string | null | undefined, b: string | null | undefined): boolean {
+  const primeira = (t: string | null | undefined) => normalizarDescricao(t || "").split(" ")[0];
+  const pa = primeira(a);
+  return pa.length >= 3 && pa === primeira(b);
+}
+
+function subconjunto(boletos: BoletoPago[], alvo: number): BoletoPago[] | null {
+  if (boletos.reduce((s, b) => s + toCents(b.valor), 0) === alvo) return [...boletos];
+  if (boletos.length > 18) return null;
+  const busca = (i: number, falta: number, escolhidos: BoletoPago[]): BoletoPago[] | null => {
+    if (falta === 0 && escolhidos.length) return escolhidos;
+    if (falta < 0 || i >= boletos.length) return null;
+    return busca(i + 1, falta - toCents(boletos[i].valor), [...escolhidos, boletos[i]]) ?? busca(i + 1, falta, escolhidos);
+  };
+  return busca(0, alvo, []);
+}
+
+/**
+ * Troca cada crédito de boleto do extrato pelos boletos que o compõem (mesmo dia de crédito e soma igual),
+ * uma linha por boleto com o nome do pagador. Crédito que não fecha com o relatório fica como veio.
+ */
+export function dividirCreditosBoleto(linhas: LinhaExtrato[], boletos: BoletoPago[]): LinhaExtrato[] {
+  const livres = new Map<string, BoletoPago[]>();
+  for (const b of boletos) livres.set(b.credito, [...(livres.get(b.credito) ?? []), b]);
+  const partes = new Map<string, BoletoPago[]>();
+  const creditos = linhas.filter(pareceCreditoBoleto);
+  const tirar = (dia: string, usados: BoletoPago[]) => livres.set(dia, (livres.get(dia) ?? []).filter((b) => !usados.includes(b)));
+  for (const l of creditos) {
+    const igual = (livres.get(l.data) ?? []).find((b) => toCents(b.valor) === toCents(l.valor));
+    if (igual) { partes.set(l.chave, [igual]); tirar(l.data, [igual]); }
+  }
+  for (const l of creditos) {
+    if (partes.has(l.chave)) continue;
+    const achados = subconjunto(livres.get(l.data) ?? [], toCents(l.valor));
+    if (achados) { partes.set(l.chave, achados); tirar(l.data, achados); }
+  }
+  return linhas.flatMap((l) => (partes.get(l.chave) ?? []).length
+    ? partes.get(l.chave)!.map((b) => ({
+      chave: `${l.chave}${SEPARADOR_BOLETO}${b.nossoNumero}`, chaveOrigem: l.chave, data: l.data, valor: b.valor,
+      descricao: `${l.descricao} - ${b.pagador}`, pagador: b.pagador,
+    }))
+    : [l]);
 }
