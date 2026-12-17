@@ -22,7 +22,7 @@
 - [x] Reconhecer contas já lançadas e pagas e transferências entre contas da empresa; conferido com o OFX do C6 Bank.
 - [x] PIX do C6 com nome: campo "Extrato em PDF com os nomes" completa o OFX (conferido com os PDFs de agosto e de 01/09 a 17/12/2026: 299 linhas com nome).
 - [x] PDF do C6 de 180 dias (20/06 a 17/12/2026): 734 lançamentos iguais aos do OFX, nenhum PIX sem nome.
-- [ ] Proposta de classificação das 304 linhas entregue em planilha (proposta-classificacao-extrato-c6.xlsx): aguarda aprovação e respostas do usuário antes de qualquer lançamento.
+- [ ] Proposta das 304 linhas do C6: 37 lançadas em 17/12/2026 com aprovação (golpe Jandson, salário Luis Queiroz via Suzane, Amaze e PIX do sócio como despesa pessoal, aportes da família, repasse PayGo/Agenciatur de 13 e 14/08). Faltam: 5 pagamentos ao Itaú (usuário vai conferir), PJBank, PayGo R$ 3.336,49 de 28/10 e as demais linhas da planilha, ainda sem aprovação.
 - [ ] Receber exemplos dos demais bancos/cartões para conferir OFX e PDF reais (aguarda arquivos do usuário).
 - [x] Crédito de boleto que junta várias faturas: dividido por boleto com o relatório de boletos pagos do C6 (conferido com 40 boletos de 01/08 a 17/12/2026).
 - [x] Relatório de boletos em CSV (20/06 a 31/07/2026): 40 boletos, R$ 104.018,00, fecham com os 18 créditos restantes; campo aceita PDF e CSV, vários arquivos.
