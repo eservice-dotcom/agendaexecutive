@@ -20,7 +20,8 @@
 - [x] Fatura de cartão paga em parte ou parcelada: abatimento, saldo/parcelas em aberto e baixa nas faturas seguintes.
 - [x] Pagamento de fatura no extrato da conta corrente vem como Ignorar.
 - [x] Reconhecer contas já lançadas e pagas e transferências entre contas da empresa; conferido com o OFX do C6 Bank.
-- [ ] PIX enviado do C6 vem sem nome do favorecido: 349 linhas sem sugestão (aguarda extrato do C6 em outro formato ou classificação pelo usuário).
+- [x] PIX do C6 com nome: campo "Extrato em PDF com os nomes" completa o OFX (conferido com os PDFs de agosto e de 01/09 a 17/12/2026: 299 linhas com nome).
+- [ ] PDF do extrato do C6 de 20/06 a 31/07/2026 para dar nome aos 142 PIX restantes (aguarda arquivo do usuário).
 - [ ] Receber exemplos dos demais bancos/cartões para conferir OFX e PDF reais (aguarda arquivos do usuário).
 - [x] Crédito de boleto que junta várias faturas: dividido por boleto com o relatório de boletos pagos do C6 (conferido com 40 boletos de 01/08 a 17/12/2026).
 - [ ] Relatório de boletos de 20/06 a 31/07/2026 para identificar os 18 créditos restantes (aguarda arquivo do usuário).

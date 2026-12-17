@@ -7,6 +7,7 @@ export interface LinhaExtrato {
   descricao: string;
   pagador?: string; // quem pagou o boleto, quando o relatório de boletos identifica o crédito
   chaveOrigem?: string; // chave do crédito do extrato de que esta linha é uma parte
+  favorecido?: string; // nome de quem recebeu ou enviou o PIX, quando o extrato em PDF do banco informa
 }
 
 export interface ExtratoLido {
@@ -397,4 +398,111 @@ export function dividirCreditosBoleto(linhas: LinhaExtrato[], boletos: BoletoPag
       descricao: `${l.descricao} - ${b.pagador}`, pagador: b.pagador,
     }))
     : [l]);
+}
+
+/** Lançamento do extrato em PDF do banco, que traz o nome de quem recebeu ou enviou cada PIX. */
+export interface DetalheExtrato {
+  data: string; // yyyy-mm-dd da transação
+  valor: number;
+  descricao: string;
+  favorecido?: string;
+}
+
+const LINHA_DETALHE = /^(\d{2})\/(\d{2}) \d{2}\/\d{2}\s+(.+)$/;
+const VALOR_DETALHE = /^(-?)\s?R\$\s?(\d{1,3}(?:\.\d{3})*,\d{2})$/;
+const VALOR_NO_FIM = /^(.+?)\s(-?)\s?R\$\s?(\d{1,3}(?:\.\d{3})*,\d{2})$/;
+const MES_DETALHE = /\(\s?\d{2}\/(\d{2})\/(\d{4}) - \d{2}\/\d{2}\/\d{4}\s?\)/;
+const RUIDO_DETALHE = /^(Saldo cont|Data\b|da transação|de processamento|Tipo$|Descrição$|Valor$|Entradas: |\d+ ?\/ ?\d+ C6|Extrato da conta|Agência|Exportado|Período|Cheque Especial|Saldo no dia|\d{2}\/\d{2}\/\d{4} a )/i;
+const TIPO_DETALHE = /^(Entradas|Entrada PIX|Saída PIX|Devolução PIX|Débito de Cartão|Pagamento|Outros gastos)\b\s*/i;
+const NOME_PIX = /\bpix\b.*?\b(?:para|de)\s+(.+)$/i;
+
+/**
+ * Lê o extrato em PDF do C6 Bank (data da transação, data de processamento, tipo, descrição e valor).
+ * O valor vem em linha própria e a descrição longa quebra em linhas acima e abaixo da linha das datas.
+ */
+export function parseExtratoDetalhadoPdf(linhasTexto: string[]): DetalheExtrato[] {
+  const detalhes: DetalheExtrato[] = [];
+  let ano = 0;
+  let mesSecao = 0;
+  let antes: string[] = [];
+  let atual: { dia: string; mes: string; texto: string; prefixo: string } | null = null;
+  let ultimo: { item: DetalheExtrato; quebrado: boolean } | null = null;
+  const montar = (texto: string) => {
+    const descricao = texto.replace(/\s+/g, " ").trim().replace(TIPO_DETALHE, "").trim() || texto.trim();
+    return { descricao, favorecido: descricao.match(NOME_PIX)?.[1]?.trim() };
+  };
+  for (const bruta of linhasTexto) {
+    const linha = bruta.replace(/\s+/g, " ").trim();
+    const mes = linha.match(MES_DETALHE);
+    if (mes) { ano = Number(mes[2]); mesSecao = Number(mes[1]); antes = []; ultimo = null; continue; }
+    const fechar = (valor: RegExpMatchArray) => {
+      if (!atual) return;
+      const tipo = atual.texto.match(TIPO_DETALHE)?.[0] ?? "";
+      const anoLinha = Number(atual.mes) > mesSecao ? ano - 1 : ano;
+      const item: DetalheExtrato = {
+        data: `${anoLinha}-${atual.mes}-${atual.dia}`,
+        valor: Number(valor[2].replace(/\./g, "").replace(",", ".")) * (valor[1] ? -1 : 1),
+        ...montar(`${tipo} ${atual.prefixo} ${atual.texto.slice(tipo.length)}`),
+      };
+      detalhes.push(item);
+      ultimo = { item, quebrado: !!atual.prefixo };
+      atual = null;
+    };
+    const inicio = linha.match(LINHA_DETALHE);
+    if (inicio && ano) {
+      // Em descrição comprida o valor vem na mesma linha.
+      const junto = inicio[3].match(VALOR_NO_FIM);
+      atual = { dia: inicio[1], mes: inicio[2], texto: junto ? junto[1] : inicio[3], prefixo: antes.join(" ") };
+      antes = [];
+      ultimo = null;
+      if (junto) fechar(junto.slice(1) as unknown as RegExpMatchArray);
+      continue;
+    }
+    const valor = linha.match(VALOR_DETALHE);
+    if (valor) { fechar(valor); continue; }
+    if (!linha || RUIDO_DETALHE.test(linha)) { antes = []; ultimo = null; continue; }
+    // Texto solto: continuação da descrição quebrada acima, ou começo da descrição do próximo lançamento.
+    if (ultimo?.quebrado) {
+      Object.assign(ultimo.item, montar(`${ultimo.item.descricao} ${linha}`));
+      ultimo = null;
+    } else antes.push(linha);
+  }
+  return detalhes;
+}
+
+const palavras = (t: string) => normalizarDescricao(t).split(" ").filter((p) => p.length >= 3 && p !== "PIX");
+
+/**
+ * Acrescenta ao extrato o nome que só o PDF do banco traz (o OFX do C6 diz apenas "TRANSF ENVIADA PIX").
+ * Casa por data e valor; entre linhas iguais, primeiro as de texto parecido e as demais na ordem do arquivo.
+ * A chave da linha não muda, então o que já foi conferido continua reconhecido.
+ */
+export function completarDescricoes(linhas: LinhaExtrato[], detalhes: DetalheExtrato[]): LinhaExtrato[] {
+  if (!detalhes.length) return linhas;
+  const grupo = (data: string, valor: number) => `${data}|${toCents(valor)}`;
+  const livres = new Map<string, DetalheExtrato[]>();
+  for (const d of detalhes) livres.set(grupo(d.data, d.valor), [...(livres.get(grupo(d.data, d.valor)) ?? []), d]);
+  const doGrupo = new Map<string, LinhaExtrato[]>();
+  for (const l of linhas) doGrupo.set(grupo(l.data, l.valor), [...(doGrupo.get(grupo(l.data, l.valor)) ?? []), l]);
+  const achado = new Map<string, DetalheExtrato>();
+  for (const [g, ls] of doGrupo) {
+    const ds = [...(livres.get(g) ?? [])];
+    if (!ds.length) continue;
+    const pares = ls.flatMap((l) => ds.map((d) => {
+      const pd = new Set(palavras(d.descricao));
+      return { l, d, nota: palavras(l.descricao).filter((p) => pd.has(p)).length };
+    })).filter((p) => p.nota > 0).sort((a, b) => b.nota - a.nota);
+    for (const p of pares) {
+      if (achado.has(p.l.chave) || !ds.includes(p.d)) continue;
+      achado.set(p.l.chave, p.d);
+      ds.splice(ds.indexOf(p.d), 1);
+    }
+    for (const l of ls) if (!achado.has(l.chave) && ds.length) achado.set(l.chave, ds.shift()!);
+  }
+  return linhas.map((l) => {
+    const d = achado.get(l.chave);
+    if (!d?.favorecido) return l;
+    const jaTemNome = normalizarDescricao(l.descricao).includes(normalizarDescricao(d.favorecido));
+    return { ...l, favorecido: d.favorecido, descricao: jaTemNome ? l.descricao : d.descricao };
+  });
 }

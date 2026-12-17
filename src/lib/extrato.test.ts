@@ -225,3 +225,70 @@ describe("relatório de boletos pagos", () => {
     expect(mesmoPagador("", "")).toBe(false);
   });
 });
+
+describe("extrato em PDF com os nomes dos PIX", () => {
+  // Linhas reais do extrato em PDF do C6 Bank, como o leitor de PDF as entrega.
+  const pdf = [
+    "Setembro 2026 ( 01/09/2026 - 30/09/2026 )",
+    "Entradas: R$ 81.824,00 • Saídas: R$ 72.801,13",
+    "Data Data", "da transação de processamento Tipo", "Descrição", "Valor",
+    "24/09 24/09 Saída PIX Pix enviado para JONATHAN OLIVEIRA LIMA", "-R$ 70,00",
+    "24/09 24/09 Débito de Cartão SUPERMERCADO COISA NOS BRASILIA BRA", "-R$ 65,06",
+    "24/09 24/09 Saída PIX Pix enviado para LUCAS CARVALHO DA CUNHA", "-R$ 70,00",
+    "Saldo contábil do dia 24/09/26", "R$ 13.370,23",
+    "25/09 25/09 Saída PIX Pix enviado para COMPANHIA DE SANEAMENTO AMBIENTAL DO DISTRITO FEDERAL -R$ 592,77",
+    "05/09 08/09 Entrada PIX Pix recebido de Whellerson Monserrath Ananias", "R$ 8.000,00",
+    "3/9 C6 Bank • Av. Nove de Julho, 3186 - Jardim Paulista, São Paulo/SP",
+    "Outubro 2026 ( 01/10/2026 - 31/10/2026 )",
+    "Pix enviado para JUSTICA DO DISTRITO FEDERAL E DOS TERRITORIOS - TRIB.DE JUSTICA",
+    "06/10 06/10 Saída PIX", "-R$ 336,75", "DO DF-CORREGEDORIA DA JUSTICA",
+    "06/10 06/10 Saída PIX Pix enviado para SUZANE HELENA SILVA RAMOS", "-R$ 239,63",
+  ];
+  const linha = (chave: string, data: string, valor: number, descricao: string) => ({ chave, data, valor, descricao });
+
+  it("lê data da transação, valor e nome, inclusive com a descrição quebrada em linhas", async () => {
+    const { parseExtratoDetalhadoPdf } = await import("./extrato");
+    const lidos = parseExtratoDetalhadoPdf(pdf);
+    expect(lidos).toHaveLength(7);
+    expect(lidos[0]).toEqual({ data: "2026-09-24", valor: -70, descricao: "Pix enviado para JONATHAN OLIVEIRA LIMA", favorecido: "JONATHAN OLIVEIRA LIMA" });
+    expect(lidos[1].favorecido).toBeUndefined();
+    expect(lidos[3]).toMatchObject({ data: "2026-09-25", valor: -592.77, favorecido: "COMPANHIA DE SANEAMENTO AMBIENTAL DO DISTRITO FEDERAL" });
+    expect(lidos[4]).toMatchObject({ data: "2026-09-05", valor: 8000, favorecido: "Whellerson Monserrath Ananias" });
+    expect(lidos[5]).toMatchObject({
+      data: "2026-10-06", valor: -336.75,
+      favorecido: "JUSTICA DO DISTRITO FEDERAL E DOS TERRITORIOS - TRIB.DE JUSTICA DO DF-CORREGEDORIA DA JUSTICA",
+    });
+    expect(lidos[6].descricao).toBe("Pix enviado para SUZANE HELENA SILVA RAMOS");
+  });
+
+  it("põe o nome nos PIX do extrato sem mudar a chave nem as linhas que já têm descrição própria", async () => {
+    const { parseExtratoDetalhadoPdf, completarDescricoes } = await import("./extrato");
+    const ofx = [
+      linha("a", "2026-09-24", -70, "TRANSF ENVIADA PIX"),
+      linha("b", "2026-09-24", -70, "TRANSF ENVIADA PIX"),
+      linha("c", "2026-09-24", -65.06, "SUPERMERCADO COISA NOS BRASILIA BRA"),
+      linha("d", "2026-09-05", 8000, "Pix recebido de Whellerson Monserrath Ananias"),
+      linha("e", "2026-07-01", -70, "TRANSF ENVIADA PIX"),
+    ];
+    const novo = completarDescricoes(ofx, parseExtratoDetalhadoPdf(pdf));
+    expect(novo.map((l) => l.chave)).toEqual(["a", "b", "c", "d", "e"]);
+    expect(novo[0]).toMatchObject({ descricao: "Pix enviado para JONATHAN OLIVEIRA LIMA", favorecido: "JONATHAN OLIVEIRA LIMA" });
+    expect(novo[1].descricao).toBe("Pix enviado para LUCAS CARVALHO DA CUNHA");
+    expect(novo[2]).toEqual(ofx[2]);
+    expect(novo[3].descricao).toBe(ofx[3].descricao);
+    expect(novo[4]).toEqual(ofx[4]); // fora do período do PDF: fica como veio
+  });
+
+  it("entre lançamentos de mesmo dia e valor, casa primeiro o de texto parecido", async () => {
+    const { completarDescricoes } = await import("./extrato");
+    const novo = completarDescricoes(
+      [linha("pix", "2026-10-28", -60, "TRANSF ENVIADA PIX"), linha("cartao", "2026-10-28", -60, "MONICA ANGOLA DE AMOR BRASILIA BRA")],
+      [
+        { data: "2026-10-28", valor: -60, descricao: "MONICA ANGOLA DE AMOR BRASILIA BRA" },
+        { data: "2026-10-28", valor: -60, descricao: "Pix enviado para FRANCISCA ANGELA PARENTE DOS REIS", favorecido: "FRANCISCA ANGELA PARENTE DOS REIS" },
+      ],
+    );
+    expect(novo[0].favorecido).toBe("FRANCISCA ANGELA PARENTE DOS REIS");
+    expect(novo[1].descricao).toBe("MONICA ANGOLA DE AMOR BRASILIA BRA");
+  });
+});

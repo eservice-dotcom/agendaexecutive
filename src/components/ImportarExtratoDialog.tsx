@@ -10,9 +10,9 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import {
-  BANCOS_EXTRATO, CHAVE_SALDO_FATURA, addMeses, chaveDoCredito, contasCandidatas, contasJaPagas, decodeExtrato, dividirCreditosBoleto, mesmoPagador, parseRelatorioBoletos, pareceFaturaCartao, pareceTransferenciaPropria, parseFaturaPdf,
+  BANCOS_EXTRATO, CHAVE_SALDO_FATURA, addMeses, chaveDoCredito, completarDescricoes, contasCandidatas, contasJaPagas, decodeExtrato, dividirCreditosBoleto, mesmoPagador, parseExtratoDetalhadoPdf, parseRelatorioBoletos, pareceFaturaCartao, pareceTransferenciaPropria, parseFaturaPdf,
   parseOfx, planejarFatura, sugerirClassificacao, toCents, TRANSFERENCIA_PROPRIA,
-  type BoletoPago, type ContaAberta, type ExtratoLido, type HistoricoExtrato, type LinhaExtrato, type OrigemExtrato,
+  type BoletoPago, type ContaAberta, type DetalheExtrato, type ExtratoLido, type HistoricoExtrato, type LinhaExtrato, type OrigemExtrato,
 } from "@/lib/extrato";
 
 type ContaPagar = ContaAberta & { fornecedor: string; descritivo: string };
@@ -86,6 +86,8 @@ export default function ImportarExtratoDialog({
   const [extratoLido, setExtratoLido] = useState<ExtratoLido | null>(null);
   const [boletos, setBoletos] = useState<BoletoPago[]>([]);
   const [arquivoBoletos, setArquivoBoletos] = useState("");
+  const [detalhes, setDetalhes] = useState<DetalheExtrato[]>([]);
+  const [arquivoDetalhes, setArquivoDetalhes] = useState("");
   const [forma, setForma] = useState<FormaFatura>("integral");
   const [totalFatura, setTotalFatura] = useState("");
   const [pagoFatura, setPagoFatura] = useState("");
@@ -163,10 +165,10 @@ export default function ImportarExtratoDialog({
   const doPagador = (l: LinhaExtrato) => (c: ContaPagar | ContaReceber) =>
     !l.pagador || mesmoPagador("cliente" in c ? c.cliente : "", l.pagador);
 
-  const montarLinhas = (lido: ExtratoLido, lista: BoletoPago[]) => {
+  const montarLinhas = (lido: ExtratoLido, lista: BoletoPago[], nomes: DetalheExtrato[]) => {
       const usadas = new Set<string>();
       const historico = registros.data ?? [];
-      const base = lido.origem === "conta" ? dividirCreditosBoleto(lido.linhas, lista) : lido.linhas;
+      const base = lido.origem === "conta" ? dividirCreditosBoleto(completarDescricoes(lido.linhas, nomes), lista) : lido.linhas;
       setLinhas(base.map((l) => {
         const entradaCartao = lido.origem === "cartao" && l.valor > 0;
         const candidata = entradaCartao ? undefined
@@ -183,7 +185,7 @@ export default function ImportarExtratoDialog({
           aviso: pagaFatura ? "Parece pagamento de fatura de cartão. As compras entram pela fatura, por isso a sugestão é ignorar." : undefined,
           acao: transferencia ? "transferencia" : entradaCartao || pagaFatura ? "ignorar" : candidata ? "baixar" : paga ? "conferida" : "novo",
           contaId: pagaFatura || transferencia ? "" : candidata?.id ?? paga?.id ?? "",
-          contraparte: l.pagador || sugestao?.contraparte || l.descricao.slice(0, 80),
+          contraparte: l.pagador || sugestao?.contraparte || l.favorecido || l.descricao.slice(0, 80),
           centro: sugestao?.centro ?? "",
           subgrupo: sugestao?.subgrupo ?? "",
           confirmado: false,
@@ -198,10 +200,29 @@ export default function ImportarExtratoDialog({
       if (!lista.length) throw new Error("Nenhum boleto pago encontrado no arquivo.");
       setBoletos(lista);
       setArquivoBoletos(file.name);
-      if (extratoLido) montarLinhas(extratoLido, lista);
+      if (extratoLido) montarLinhas(extratoLido, lista, detalhes);
     } catch (e) {
       toast({
         title: "Não foi possível ler o relatório de boletos",
+        description: e instanceof Error ? e.message : "Arquivo inválido.",
+        variant: "destructive",
+      });
+    }
+  };
+
+  const lerDetalhes = async (files: File[]) => {
+    if (!files.length) return;
+    try {
+      const { lerLinhasPdf } = await import("@/lib/pdfLinhas");
+      const lista: DetalheExtrato[] = [];
+      for (const file of files) lista.push(...parseExtratoDetalhadoPdf(await lerLinhasPdf(await file.arrayBuffer())));
+      if (!lista.length) throw new Error("Nenhum lançamento encontrado no arquivo.");
+      setDetalhes(lista);
+      setArquivoDetalhes(files.map((f) => f.name).join(", "));
+      if (extratoLido) montarLinhas(extratoLido, boletos, lista);
+    } catch (e) {
+      toast({
+        title: "Não foi possível ler o extrato em PDF",
         description: e instanceof Error ? e.message : "Arquivo inválido.",
         variant: "destructive",
       });
@@ -218,7 +239,7 @@ export default function ImportarExtratoDialog({
         : parseOfx(decodeExtrato(buffer));
       if (!lido.linhas.length) throw new Error("Nenhum lançamento encontrado no arquivo.");
       setExtratoLido(lido);
-      montarLinhas(lido, boletos);
+      montarLinhas(lido, boletos, detalhes);
       setOrigem(lido.origem);
       setForma("integral");
       setBaixasSaldo([]);
@@ -453,6 +474,17 @@ export default function ImportarExtratoDialog({
                 {arquivoBoletos
                   ? `${arquivoBoletos}: ${boletos.length} boleto(s) lido(s)${extratoLido ? `, ${linhas.filter((l) => l.pagador).length} identificado(s) neste extrato` : ""}.`
                   : "PDF do banco com os boletos pagos. Cada crédito de boleto do extrato passa a mostrar o cliente, um boleto por linha."}
+              </p>
+            </div>
+          )}
+          {origem === "conta" && (
+            <div className="sm:col-span-2">
+              <Label htmlFor="extrato-nomes">Extrato em PDF com os nomes (opcional)</Label>
+              <Input id="extrato-nomes" type="file" accept=".pdf,.PDF" multiple disabled={!contasProntas || !registros.isSuccess} onChange={(e) => { lerDetalhes(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
+              <p className="mt-1 text-xs text-muted-foreground">
+                {arquivoDetalhes
+                  ? `${arquivoDetalhes}: ${detalhes.length} lançamento(s) lido(s)${extratoLido ? `, ${linhas.filter((l) => l.favorecido).length} com nome neste extrato` : ""}.`
+                  : "PDF do extrato do banco. Cada PIX do extrato passa a mostrar o nome de quem recebeu ou enviou. Pode escolher mais de um arquivo."}
               </p>
             </div>
           )}
