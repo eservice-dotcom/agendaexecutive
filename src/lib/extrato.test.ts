@@ -99,3 +99,45 @@ describe("parseFaturaPdf", () => {
     ]);
   });
 });
+
+describe("fatura paga em parte", () => {
+  it("pagamento parcial: abate o que não foi pago e deixa o saldo em aberto no próximo vencimento", async () => {
+    const { planejarFatura } = await import("./extrato");
+    const r = planejarFatura({ forma: "parcial", total: 925.42, pago: 300, vencimento: "2026-12-21", proximoVencimento: "2027-01-21" });
+    expect(r.saldo).toBe(625.42);
+    expect(r.lancamentos).toEqual([
+      expect.objectContaining({ valor: -625.42, vencimento: "2026-12-21", pago: true }),
+      expect.objectContaining({ valor: 625.42, vencimento: "2027-01-21", pago: false }),
+    ]);
+    // nada conta duas vezes: abatimento e saldo se anulam
+    expect(r.lancamentos.reduce((s, l) => s + Math.round(l.valor * 100), 0)).toBe(0);
+  });
+
+  it("parcelamento: uma conta em aberto por parcela, mês a mês, e a diferença são os juros", async () => {
+    const { planejarFatura } = await import("./extrato");
+    const r = planejarFatura({
+      forma: "parcelada", total: 1000, pago: 100, vencimento: "2026-12-31", proximoVencimento: "2027-01-31",
+      parcelas: 3, valorParcela: 330,
+    });
+    expect(r.saldo).toBe(900);
+    expect(r.juros).toBe(90);
+    expect(r.lancamentos.slice(1).map((l) => [l.valor, l.vencimento, l.pago])).toEqual([
+      [330, "2027-01-31", false], [330, "2027-02-28", false], [330, "2027-03-31", false],
+    ]);
+    expect(new Set(r.lancamentos.map((l) => l.chave)).size).toBe(4);
+  });
+
+  it("recusa pagamento igual ao total e parcelas que somam menos que o saldo", async () => {
+    const { planejarFatura } = await import("./extrato");
+    const base = { total: 1000, vencimento: "2026-12-21", proximoVencimento: "2027-01-21" };
+    expect(() => planejarFatura({ ...base, forma: "parcial", pago: 1000 })).toThrow(/menor que o total/);
+    expect(() => planejarFatura({ ...base, forma: "parcelada", pago: 0, parcelas: 3, valorParcela: 300 })).toThrow(/somam menos/);
+  });
+
+  it("reconhece o pagamento da fatura do cartão no extrato da conta", async () => {
+    const { pareceFaturaCartao } = await import("./extrato");
+    expect(pareceFaturaCartao("PAGAMENTO FATURA CARREFOUR")).toBe(true);
+    expect(pareceFaturaCartao("PGTO CARTÃO DE CRÉDITO")).toBe(true);
+    expect(pareceFaturaCartao("PIX ENVIADO POSTO SHELL")).toBe(false);
+  });
+});

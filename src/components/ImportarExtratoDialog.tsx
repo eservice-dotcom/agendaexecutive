@@ -10,7 +10,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import {
-  BANCOS_EXTRATO, contasCandidatas, decodeExtrato, parseFaturaPdf, parseOfx, sugerirClassificacao,
+  BANCOS_EXTRATO, CHAVE_SALDO_FATURA, addMeses, contasCandidatas, decodeExtrato, pareceFaturaCartao, parseFaturaPdf,
+  parseOfx, planejarFatura, sugerirClassificacao, toCents,
   type ContaAberta, type HistoricoExtrato, type LinhaExtrato, type OrigemExtrato,
 } from "@/lib/extrato";
 
@@ -27,6 +28,7 @@ interface Linha extends LinhaExtrato {
   centro: string;
   subgrupo: string;
   confirmado: boolean;
+  aviso?: string;
 }
 
 interface Props {
@@ -43,7 +45,8 @@ interface Props {
   onDone: () => void;
 }
 
-type Registro = HistoricoExtrato & { conta: string; origem: string; chave: string };
+type Registro = HistoricoExtrato & { conta: string; origem: string; chave: string; conta_pagar_id: string | null };
+type FormaFatura = "integral" | "parcial" | "parcelada";
 
 const moeda = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
 const dataBr = (d: string | null) => (d ? d.split("-").reverse().join("/") : "—");
@@ -56,7 +59,7 @@ async function listarRegistros(): Promise<Registro[]> {
   let offset = 0;
   while (true) {
     const { data, error } = await supabase.from("extrato_lancamentos")
-      .select("conta,origem,chave,descricao,valor,contraparte,centro,subgrupo")
+      .select("conta,origem,chave,descricao,valor,contraparte,centro,subgrupo,conta_pagar_id")
       .order("created_at").order("id").range(offset, offset + 999);
     if (error) throw error;
     if (!data?.length) return todos;
@@ -80,6 +83,16 @@ export default function ImportarExtratoDialog({
   const [linhas, setLinhas] = useState<Linha[]>([]);
   const [arquivo, setArquivo] = useState("");
   const [salvando, setSalvando] = useState(false);
+  const [forma, setForma] = useState<FormaFatura>("integral");
+  const [totalFatura, setTotalFatura] = useState("");
+  const [pagoFatura, setPagoFatura] = useState("");
+  const [proxVenc, setProxVenc] = useState("");
+  const [numParcelas, setNumParcelas] = useState("");
+  const [valorParcela, setValorParcela] = useState("");
+  const [centroFatura, setCentroFatura] = useState("");
+  const [subgrupoFatura, setSubgrupoFatura] = useState("");
+  const [baixasSaldo, setBaixasSaldo] = useState<string[]>([]);
+  const [salvandoFatura, setSalvandoFatura] = useState(false);
 
   const registros = useQuery({
     queryKey: extratoQueryKey(userId),
@@ -94,6 +107,35 @@ export default function ImportarExtratoDialog({
   const visiveis = linhas.filter((l) => !importadas.has(`${conta}|${origem}|${l.chave}`));
   const ocultas = linhas.length - visiveis.length;
   const confirmadas = visiveis.filter((l) => l.confirmado && pronta(l));
+
+  // Saldos e parcelas de faturas anteriores deste cartão que continuam em aberto.
+  const saldosAbertos = useMemo(() => {
+    const ids = new Set((registros.data ?? [])
+      .filter((r) => r.conta === conta && r.origem === "cartao" && r.conta_pagar_id
+        && r.chave.startsWith(CHAVE_SALDO_FATURA) && !r.chave.startsWith(`${CHAVE_SALDO_FATURA}${vencFatura}`))
+      .map((r) => r.conta_pagar_id));
+    return contasPagar
+      .filter((c) => ids.has(c.id) && (c.status === "pendente" || c.status === "parcial"))
+      .sort((a, b) => (a.data_vencimento || a.data).localeCompare(b.data_vencimento || b.data));
+  }, [registros.data, contasPagar, conta, vencFatura]);
+  const faturaRegistrada = importadas.has(`${conta}|cartao|${CHAVE_SALDO_FATURA}${vencFatura}`);
+  const proximoVencimento = proxVenc || (vencFatura ? addMeses(vencFatura, 1) : "");
+  const subgruposFatura = subgruposCusto.filter((s) => s.centroId === centrosCusto.find((c) => c.nome === centroFatura)?.id);
+
+  const plano = useMemo(() => {
+    if (forma === "integral") return null;
+    try {
+      return {
+        ...planejarFatura({
+          forma, total: Number(totalFatura), pago: Number(pagoFatura), vencimento: vencFatura, proximoVencimento,
+          parcelas: Number(numParcelas), valorParcela: Number(valorParcela),
+        }),
+        erro: "",
+      };
+    } catch (e) {
+      return { saldo: 0, juros: 0, lancamentos: [], erro: e instanceof Error ? e.message : "Dados inválidos." };
+    }
+  }, [forma, totalFatura, pagoFatura, vencFatura, proximoVencimento, numParcelas, valorParcela]);
 
   const contasDe = (saida: boolean): (ContaPagar | ContaReceber)[] => (saida ? contasPagar : contasReceber);
 
@@ -121,10 +163,12 @@ export default function ImportarExtratoDialog({
           : contasCandidatas(l, contasDe(l.valor < 0)).find((c) => !usadas.has(c.id));
         if (candidata) usadas.add(candidata.id);
         const sugestao = sugerirClassificacao(l, historico);
+        const pagaFatura = lido.origem === "conta" && l.valor < 0 && pareceFaturaCartao(l.descricao);
         return {
           ...l,
-          acao: entradaCartao ? "ignorar" : candidata ? "baixar" : "novo",
-          contaId: candidata?.id ?? "",
+          aviso: pagaFatura ? "Parece pagamento de fatura de cartão. As compras entram pela fatura, por isso a sugestão é ignorar." : undefined,
+          acao: entradaCartao || pagaFatura ? "ignorar" : candidata ? "baixar" : "novo",
+          contaId: pagaFatura ? "" : candidata?.id ?? "",
           contraparte: sugestao?.contraparte || l.descricao.slice(0, 80),
           centro: sugestao?.centro ?? "",
           subgrupo: sugestao?.subgrupo ?? "",
@@ -132,6 +176,12 @@ export default function ImportarExtratoDialog({
         };
       }));
       setOrigem(lido.origem);
+      setForma("integral");
+      setBaixasSaldo([]);
+      setProxVenc("");
+      setPagoFatura("");
+      setTotalFatura(lido.origem === "cartao"
+        ? (lido.linhas.reduce((s, l) => s + (l.valor < 0 ? -toCents(l.valor) : 0), 0) / 100).toFixed(2) : "");
       if (lido.vencimento) setVencFatura(lido.vencimento);
       if (lido.banco) setConta(lido.banco);
       setArquivo(file.name);
@@ -237,6 +287,82 @@ export default function ImportarExtratoDialog({
     }
   };
 
+  const gravarFatura = async () => {
+    if (!userId) return;
+    if (!conta || !vencFatura) {
+      toast({ title: "Escolha o cartão e informe o vencimento da fatura", variant: "destructive" });
+      return;
+    }
+    if (plano?.erro) {
+      toast({ title: plano.erro, variant: "destructive" });
+      return;
+    }
+    if (plano && !centroFatura) {
+      toast({ title: "Escolha o centro de custo do saldo e dos juros", variant: "destructive" });
+      return;
+    }
+    setSalvandoFatura(true);
+    try {
+      for (const id of baixasSaldo) {
+        const alvo = contasPagar.find((c) => c.id === id);
+        if (!alvo) continue;
+        const { data, error } = await supabase.from("contas_pagar")
+          .update({ valor_pago: Number(alvo.valor), status: "pago", data_pagamento: vencFatura })
+          .eq("id", id).in("status", ["pendente", "parcial"]).select("id");
+        if (error) throw error;
+        if (!data?.length) throw new Error("um dos saldos já foi baixado");
+      }
+      if (plano) {
+        const fornecedor = `${conta} (cartão)`;
+        const { data: regs, error: regErro } = await supabase.from("extrato_lancamentos").insert(
+          plano.lancamentos.map((l) => ({
+            user_id: userId, conta, origem: "cartao", chave: l.chave, data: vencFatura, valor: -l.valor,
+            descricao: l.descritivo, status: "conciliado", contraparte: fornecedor,
+          })),
+        ).select("id,chave");
+        if (regErro || !regs?.length) {
+          throw new Error(regErro?.code === "23505" ? "o pagamento desta fatura já foi registrado" : regErro?.message || "falha ao registrar");
+        }
+        const regIds = regs.map((r) => r.id);
+        let contaIds: string[] = [];
+        try {
+          const { data: contas, error } = await supabase.from("contas_pagar").insert(
+            plano.lancamentos.map((l) => ({
+              user_id: userId, fornecedor, descritivo: l.descritivo, valor: l.valor, valor_pago: l.pago ? l.valor : 0,
+              data: vencFatura, data_vencimento: l.vencimento, data_pagamento: l.pago ? l.vencimento : null,
+              status: l.pago ? "pago" : "pendente", centro_custo: centroFatura, subgrupo_custo: subgrupoFatura || null, placa: "",
+            })),
+          ).select("id,descritivo");
+          if (error || contas?.length !== plano.lancamentos.length) throw error ?? new Error("falha ao lançar");
+          contaIds = contas.map((c) => c.id);
+          for (const l of plano.lancamentos) {
+            const { error: vinculo } = await supabase.from("extrato_lancamentos")
+              .update({ conta_pagar_id: contas.find((c) => c.descritivo === l.descritivo)!.id })
+              .eq("id", regs.find((r) => r.chave === l.chave)!.id);
+            if (vinculo) throw vinculo;
+          }
+        } catch (e) {
+          if (contaIds.length) await supabase.from("contas_pagar").delete().in("id", contaIds);
+          await supabase.from("extrato_lancamentos").delete().in("id", regIds);
+          throw e;
+        }
+      }
+      toast({ title: "Pagamento da fatura gravado" });
+      setBaixasSaldo([]);
+      setForma("integral");
+    } catch (e) {
+      toast({
+        title: "Não foi possível gravar o pagamento da fatura",
+        description: e instanceof Error ? e.message : "Tente novamente.",
+        variant: "destructive",
+      });
+    } finally {
+      setSalvandoFatura(false);
+      await queryClient.invalidateQueries({ queryKey: extratoQueryKey(userId) });
+      onDone();
+    }
+  };
+
   const detalheConta = (c: ContaPagar | ContaReceber) =>
     `${"fornecedor" in c ? c.fornecedor : c.cliente} · venc. ${dataBr(c.data_vencimento || c.data)}${c.descritivo ? ` · ${c.descritivo.slice(0, 40)}` : ""}`;
 
@@ -280,6 +406,108 @@ export default function ImportarExtratoDialog({
             </div>
           )}
         </div>
+
+        {origem === "cartao" && !!conta && !!vencFatura && registros.isSuccess && (
+          <section aria-label="Pagamento desta fatura" className="space-y-3 rounded-md border p-3 text-sm">
+            <h3 className="font-semibold">Pagamento desta fatura</h3>
+
+            {saldosAbertos.length > 0 && (
+              <div className="space-y-1">
+                <p className="text-xs text-muted-foreground">Saldos e parcelas de faturas anteriores deste cartão em aberto. Marque os que foram cobrados nesta fatura para dar baixa.</p>
+                {saldosAbertos.map((c) => (
+                  <label key={c.id} className="flex items-center gap-2 text-xs">
+                    <Checkbox
+                      aria-label={`Dar baixa: ${c.descritivo}`} checked={baixasSaldo.includes(c.id)}
+                      onCheckedChange={(v) => setBaixasSaldo((prev) => (v === true ? [...prev, c.id] : prev.filter((id) => id !== c.id)))}
+                    />
+                    <span>{c.descritivo} · venc. {dataBr(c.data_vencimento || c.data)} · <span className="font-mono">{moeda(Number(c.valor) - Number(c.valor_pago || 0))}</span></span>
+                  </label>
+                ))}
+              </div>
+            )}
+
+            {faturaRegistrada ? (
+              <p className="text-xs text-muted-foreground">O saldo desta fatura já foi registrado antes.</p>
+            ) : (
+              <div className="grid gap-3 sm:grid-cols-4">
+                <div>
+                  <Label htmlFor="fatura-forma">Como a fatura foi paga</Label>
+                  <select id="fatura-forma" className={campo + " h-10 text-sm"} value={forma} onChange={(e) => setForma(e.target.value as FormaFatura)}>
+                    <option value="integral">Paga por inteiro</option>
+                    <option value="parcial">Paga em parte (saldo na próxima fatura)</option>
+                    <option value="parcelada">Parcelada</option>
+                  </select>
+                </div>
+                {forma !== "integral" && (
+                  <>
+                    <div>
+                      <Label htmlFor="fatura-total">Total da fatura (R$)</Label>
+                      <Input id="fatura-total" type="number" step="0.01" min="0" value={totalFatura} onChange={(e) => setTotalFatura(e.target.value)} />
+                    </div>
+                    <div>
+                      <Label htmlFor="fatura-pago">{forma === "parcelada" ? "Entrada paga no vencimento (R$)" : "Valor pago (R$)"}</Label>
+                      <Input id="fatura-pago" type="number" step="0.01" min="0" placeholder="0,00" value={pagoFatura} onChange={(e) => setPagoFatura(e.target.value)} />
+                    </div>
+                    <div>
+                      <Label htmlFor="fatura-proximo">{forma === "parcelada" ? "Vencimento da 1ª parcela" : "Vencimento do saldo"}</Label>
+                      <Input id="fatura-proximo" type="date" value={proximoVencimento} onChange={(e) => setProxVenc(e.target.value)} />
+                    </div>
+                    {forma === "parcelada" && (
+                      <>
+                        <div>
+                          <Label htmlFor="fatura-parcelas">Número de parcelas</Label>
+                          <Input id="fatura-parcelas" type="number" step="1" min="1" max="60" value={numParcelas} onChange={(e) => setNumParcelas(e.target.value)} />
+                        </div>
+                        <div>
+                          <Label htmlFor="fatura-valor-parcela">Valor de cada parcela (R$)</Label>
+                          <Input id="fatura-valor-parcela" type="number" step="0.01" min="0" value={valorParcela} onChange={(e) => setValorParcela(e.target.value)} />
+                        </div>
+                      </>
+                    )}
+                    <div>
+                      <Label htmlFor="fatura-centro">Centro de custo do saldo e dos juros</Label>
+                      <select id="fatura-centro" className={campo + " h-10 text-sm"} value={centroFatura} onChange={(e) => { setCentroFatura(e.target.value); setSubgrupoFatura(""); }}>
+                        <option value="">-- Centro de custo --</option>
+                        {centrosCusto.map((c) => <option key={c.id} value={c.nome}>{c.nome}</option>)}
+                      </select>
+                    </div>
+                    <div>
+                      <Label htmlFor="fatura-subgrupo">Subgrupo</Label>
+                      <select id="fatura-subgrupo" className={campo + " h-10 text-sm"} value={subgrupoFatura} onChange={(e) => setSubgrupoFatura(e.target.value)}>
+                        <option value="">-- Subgrupo --</option>
+                        {subgruposFatura.map((s) => <option key={s.nome} value={s.nome}>{s.nome}</option>)}
+                      </select>
+                    </div>
+                  </>
+                )}
+              </div>
+            )}
+
+            {plano && !faturaRegistrada && (plano.erro ? (
+              <p className="text-xs text-destructive">{plano.erro}</p>
+            ) : (
+              <div data-testid="resumo-fatura" className="space-y-1 rounded-md bg-muted p-2 text-xs">
+                <p>
+                  Saldo não pago: <span className="font-mono font-bold">{moeda(plano.saldo)}</span>
+                  {forma === "parcelada" && <> · Juros e encargos do parcelamento: <span className="font-mono font-bold">{moeda(plano.juros)}</span></>}
+                </p>
+                <p className="text-muted-foreground">As compras continuam lançadas pelo valor cheio. O que será gravado no contas a pagar:</p>
+                <ul className="list-disc pl-4">
+                  {plano.lancamentos.map((l) => (
+                    <li key={l.chave}>{l.descritivo} · {dataBr(l.vencimento)} · <span className="font-mono">{moeda(l.valor)}</span> · {l.pago ? "abatimento" : "em aberto"}</li>
+                  ))}
+                </ul>
+              </div>
+            ))}
+
+            <Button
+              variant="secondary" size="sm" onClick={gravarFatura}
+              disabled={salvandoFatura || (faturaRegistrada || !plano ? baixasSaldo.length === 0 : !!plano.erro || !centroFatura)}
+            >
+              {salvandoFatura ? "Gravando..." : "Gravar pagamento da fatura"}
+            </Button>
+          </section>
+        )}
 
         {registros.isError && (
           <p className="text-sm text-destructive">Não foi possível consultar os extratos já importados. Feche e abra novamente antes de gravar.</p>
@@ -359,7 +587,7 @@ export default function ImportarExtratoDialog({
                           </select>
                         </div>
                       )}
-                      {l.acao === "ignorar" && <p className="text-muted-foreground">Não gera lançamento e não aparece de novo.</p>}
+                      {l.acao === "ignorar" && <p className="text-muted-foreground">{l.aviso || "Não gera lançamento e não aparece de novo."}</p>}
                     </div>
                     <label className="flex items-center gap-2 font-medium">
                       <Checkbox

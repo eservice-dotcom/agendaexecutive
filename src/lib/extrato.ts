@@ -178,3 +178,83 @@ export function sugerirClassificacao(linha: LinhaExtrato, historico: HistoricoEx
   }
   return null;
 }
+
+/** Prefixo das chaves dos lançamentos criados para o saldo de uma fatura não paga integralmente. */
+export const CHAVE_SALDO_FATURA = "saldo-fatura:";
+
+/** Saída da conta corrente cuja descrição indica pagamento de fatura de cartão. */
+export const pareceFaturaCartao = (descricao: string) =>
+  /\bFATURA\b|CARTAO DE CREDITO|\bPG(?:TO|AMENTO)? CARTAO\b/.test(normalizarDescricao(descricao));
+
+/** Soma meses a uma data yyyy-mm-dd, mantendo o dia ou usando o último dia do mês. */
+export function addMeses(data: string, meses: number): string {
+  const [a, m, d] = data.split("-").map(Number);
+  const alvo = new Date(Date.UTC(a, m - 1 + meses, 1));
+  const ultimo = new Date(Date.UTC(alvo.getUTCFullYear(), alvo.getUTCMonth() + 1, 0)).getUTCDate();
+  alvo.setUTCDate(Math.min(d, ultimo));
+  return alvo.toISOString().slice(0, 10);
+}
+
+export interface PagamentoFatura {
+  forma: "parcial" | "parcelada";
+  total: number; // total da fatura
+  pago: number; // valor pago no vencimento (entrada, no parcelamento)
+  vencimento: string; // vencimento da fatura
+  proximoVencimento: string; // vencimento do saldo ou da primeira parcela
+  parcelas?: number;
+  valorParcela?: number;
+}
+
+export interface LancamentoFatura {
+  chave: string;
+  descritivo: string;
+  valor: number; // negativo = abatimento do que não foi pago
+  vencimento: string;
+  pago: boolean;
+}
+
+/**
+ * Lançamentos de uma fatura paga só em parte. As compras continuam lançadas pelo valor cheio; um abatimento
+ * negativo retira do vencimento o que não saiu da conta, e o saldo (ou as parcelas, com os juros embutidos)
+ * fica em aberto nas datas em que será pago. Assim nada conta duas vezes.
+ */
+export function planejarFatura(p: PagamentoFatura): { saldo: number; juros: number; lancamentos: LancamentoFatura[] } {
+  const total = toCents(p.total);
+  const pago = toCents(p.pago);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(p.vencimento)) throw new Error("Informe o vencimento da fatura.");
+  if (total <= 0) throw new Error("Informe o total da fatura.");
+  if (pago < 0) throw new Error("O valor pago não pode ser negativo.");
+  if (pago >= total) throw new Error("O valor pago precisa ser menor que o total da fatura.");
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(p.proximoVencimento) || p.proximoVencimento <= p.vencimento) {
+    throw new Error("O próximo vencimento precisa ser depois do vencimento da fatura.");
+  }
+  const saldo = total - pago;
+  const venc = p.vencimento.split("-").reverse().join("/");
+  const base = `${CHAVE_SALDO_FATURA}${p.vencimento}`;
+  const lancamentos: LancamentoFatura[] = [{
+    chave: base,
+    descritivo: `Fatura venc. ${venc}: parte não paga, ${p.forma === "parcelada" ? "parcelada" : "levada para a próxima fatura"}`,
+    valor: -saldo / 100, vencimento: p.vencimento, pago: true,
+  }];
+
+  if (p.forma === "parcial") {
+    lancamentos.push({
+      chave: `${base}:saldo`, descritivo: `Saldo da fatura venc. ${venc}`,
+      valor: saldo / 100, vencimento: p.proximoVencimento, pago: false,
+    });
+    return { saldo: saldo / 100, juros: 0, lancamentos };
+  }
+
+  const n = Number(p.parcelas);
+  const parcela = toCents(p.valorParcela ?? 0);
+  if (!Number.isInteger(n) || n < 1 || n > 60) throw new Error("Informe o número de parcelas (de 1 a 60).");
+  if (parcela <= 0) throw new Error("Informe o valor de cada parcela.");
+  if (n * parcela < saldo) throw new Error("As parcelas somam menos que o saldo da fatura.");
+  for (let k = 1; k <= n; k++) {
+    lancamentos.push({
+      chave: `${base}:p${k}`, descritivo: `Parcela ${k}/${n} da fatura venc. ${venc}`,
+      valor: parcela / 100, vencimento: addMeses(p.proximoVencimento, k - 1), pago: false,
+    });
+  }
+  return { saldo: saldo / 100, juros: (n * parcela - saldo) / 100, lancamentos };
+}

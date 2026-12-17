@@ -17,5 +17,7 @@
 - [x] Importar extrato OFX (conta e cartão) em Vendas, com conferência por linha, baixa pelo valor e sugestão de centro.
 - [x] Conferir a importação na tela e apagar os dados de teste.
 - [x] Ler fatura de cartão em PDF (modelo Carrefour, conferido com DEZEMBRO.pdf).
+- [x] Fatura de cartão paga em parte ou parcelada: abatimento, saldo/parcelas em aberto e baixa nas faturas seguintes.
+- [x] Pagamento de fatura no extrato da conta corrente vem como Ignorar.
 - [ ] Receber exemplos dos demais bancos/cartões para conferir OFX e PDF reais (aguarda arquivos do usuário).
 - [ ] Baixa de um depósito em várias faturas e baixa parcial pelo extrato (ainda não feito).
