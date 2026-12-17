@@ -292,3 +292,34 @@ describe("extrato em PDF com os nomes dos PIX", () => {
     expect(novo[1].descricao).toBe("MONICA ANGOLA DE AMOR BRASILIA BRA");
   });
 });
+
+describe("relatório de boletos em CSV", () => {
+  // Cabeçalho e linhas reais do CSV do C6 Bank (colunas do meio resumidas).
+  const cab = "Quem pagara o boleto;Codigo de barras;Status;CPF/CNPJ;Valor da Emissao;Valor da cobranca atualizado;Valor de Liquidacao;Data de credito;Data de emissao;Nosso numero;Numero do documento;";
+  const csv = [
+    cab,
+    "BONDI TECNOLOGIA S.A.;33690.00033   91479.760323;Pago;29790738000181;8.000,00;0,00;8.000,00;29/07/2026;08/07/2026;320528101;01KX1YQF94;",
+    "SHIFT MOBILIDADE CORPORATIVA E AGENCIAME;33690.00033   91479.760315;Pago;13921195000154;1.900,00;0,00;1.900,00;29/07/2026;29/06/2026;317616797;01KWA2JSME;",
+    "LIBRA TRANSPORTES LTDA;33690.00033;Cancelado;1;675,00;0,00;0,00;;29/06/2026;317000000;X;",
+  ].join("\r\n");
+
+  it("lê só os boletos pagos, com cliente, data de crédito e valor de liquidação", async () => {
+    const { parseRelatorioBoletosCsv } = await import("./extrato");
+    expect(parseRelatorioBoletosCsv(csv)).toEqual([
+      { nossoNumero: "320528101", pagador: "BONDI TECNOLOGIA S.A.", credito: "2026-07-29", valor: 8000 },
+      { nossoNumero: "317616797", pagador: "SHIFT MOBILIDADE CORPORATIVA E AGENCIAME", credito: "2026-07-29", valor: 1900 },
+    ]);
+  });
+
+  it("divide o crédito do extrato que junta os dois boletos do dia", async () => {
+    const { parseRelatorioBoletosCsv } = await import("./extrato");
+    const partes = dividirCreditosBoleto(
+      [{ chave: "c1", data: "2026-07-29", valor: 9900, descricao: "Ref. Liq. Boleto Comp Externo" }], parseRelatorioBoletosCsv(csv));
+    expect(partes.map((p) => [p.valor, p.pagador])).toEqual([[8000, "BONDI TECNOLOGIA S.A."], [1900, "SHIFT MOBILIDADE CORPORATIVA E AGENCIAME"]]);
+  });
+
+  it("recusa um CSV que não é o relatório de boletos", async () => {
+    const { parseRelatorioBoletosCsv } = await import("./extrato");
+    expect(() => parseRelatorioBoletosCsv("Data;Valor\n01/01/2026;10,00")).toThrow();
+  });
+});

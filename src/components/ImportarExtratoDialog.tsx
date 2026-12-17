@@ -10,7 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import {
-  BANCOS_EXTRATO, CHAVE_SALDO_FATURA, addMeses, chaveDoCredito, completarDescricoes, contasCandidatas, contasJaPagas, decodeExtrato, dividirCreditosBoleto, mesmoPagador, parseExtratoDetalhadoPdf, parseRelatorioBoletos, pareceFaturaCartao, pareceTransferenciaPropria, parseFaturaPdf,
+  BANCOS_EXTRATO, CHAVE_SALDO_FATURA, addMeses, chaveDoCredito, completarDescricoes, contasCandidatas, contasJaPagas, decodeExtrato, dividirCreditosBoleto, mesmoPagador, parseExtratoDetalhadoPdf, parseRelatorioBoletos, parseRelatorioBoletosCsv, pareceFaturaCartao, pareceTransferenciaPropria, parseFaturaPdf,
   parseOfx, planejarFatura, sugerirClassificacao, toCents, TRANSFERENCIA_PROPRIA,
   type BoletoPago, type ContaAberta, type DetalheExtrato, type ExtratoLido, type HistoricoExtrato, type LinhaExtrato, type OrigemExtrato,
 } from "@/lib/extrato";
@@ -193,13 +193,21 @@ export default function ImportarExtratoDialog({
       }));
   };
 
-  const lerBoletos = async (file: File | undefined) => {
-    if (!file) return;
+  const lerBoletos = async (files: File[]) => {
+    if (!files.length) return;
     try {
-      const lista = parseRelatorioBoletos(await (await import("@/lib/pdfLinhas")).lerLinhasPdf(await file.arrayBuffer()));
+      const porNumero = new Map<string, BoletoPago>();
+      for (const file of files) {
+        const buffer = await file.arrayBuffer();
+        const lidos = /\.csv$/i.test(file.name)
+          ? parseRelatorioBoletosCsv(decodeExtrato(buffer))
+          : parseRelatorioBoletos(await (await import("@/lib/pdfLinhas")).lerLinhasPdf(buffer));
+        lidos.forEach((b) => porNumero.set(b.nossoNumero, b));
+      }
+      const lista = [...porNumero.values()];
       if (!lista.length) throw new Error("Nenhum boleto pago encontrado no arquivo.");
       setBoletos(lista);
-      setArquivoBoletos(file.name);
+      setArquivoBoletos(files.map((f) => f.name).join(", "));
       if (extratoLido) montarLinhas(extratoLido, lista, detalhes);
     } catch (e) {
       toast({
@@ -469,11 +477,11 @@ export default function ImportarExtratoDialog({
           {origem === "conta" && (
             <div className="sm:col-span-2">
               <Label htmlFor="extrato-boletos">Relatório de boletos pagos (opcional)</Label>
-              <Input id="extrato-boletos" type="file" accept=".pdf,.PDF" disabled={!contasProntas || !registros.isSuccess} onChange={(e) => { lerBoletos(e.target.files?.[0]); e.target.value = ""; }} />
+              <Input id="extrato-boletos" type="file" accept=".pdf,.PDF,.csv,.CSV" multiple disabled={!contasProntas || !registros.isSuccess} onChange={(e) => { lerBoletos(Array.from(e.target.files ?? [])); e.target.value = ""; }} />
               <p className="mt-1 text-xs text-muted-foreground">
                 {arquivoBoletos
                   ? `${arquivoBoletos}: ${boletos.length} boleto(s) lido(s)${extratoLido ? `, ${linhas.filter((l) => l.pagador).length} identificado(s) neste extrato` : ""}.`
-                  : "PDF do banco com os boletos pagos. Cada crédito de boleto do extrato passa a mostrar o cliente, um boleto por linha."}
+                  : "PDF ou CSV do banco com os boletos pagos. Cada crédito de boleto do extrato passa a mostrar o cliente, um boleto por linha. Pode escolher mais de um arquivo."}
               </p>
             </div>
           )}

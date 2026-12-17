@@ -24,5 +24,5 @@
 - [ ] PDF do extrato do C6 de 20/06 a 31/07/2026 para dar nome aos 142 PIX restantes (aguarda arquivo do usuário).
 - [ ] Receber exemplos dos demais bancos/cartões para conferir OFX e PDF reais (aguarda arquivos do usuário).
 - [x] Crédito de boleto que junta várias faturas: dividido por boleto com o relatório de boletos pagos do C6 (conferido com 40 boletos de 01/08 a 17/12/2026).
-- [ ] Relatório de boletos de 20/06 a 31/07/2026 para identificar os 18 créditos restantes (aguarda arquivo do usuário).
+- [x] Relatório de boletos em CSV (20/06 a 31/07/2026): 40 boletos, R$ 104.018,00, fecham com os 18 créditos restantes; campo aceita PDF e CSV, vários arquivos.
 - [ ] Baixa parcial de conta a receber pelo extrato (ainda não feito).

@@ -506,3 +506,20 @@ export function completarDescricoes(linhas: LinhaExtrato[], detalhes: DetalheExt
     return { ...l, favorecido: d.favorecido, descricao: jaTemNome ? l.descricao : d.descricao };
   });
 }
+
+const semAcento = (t: string) => t.normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase().trim();
+
+/** Lê o relatório de boletos em CSV do banco (separado por ponto e vírgula); só entram os boletos com status Pago. */
+export function parseRelatorioBoletosCsv(texto: string): BoletoPago[] {
+  const linhas = texto.replace(/^\uFEFF/, "").split(/\r?\n/).filter((l) => l.trim()).map((l) => l.split(";").map((c) => c.trim()));
+  const cabecalho = (linhas[0] ?? []).map(semAcento);
+  const col = (nome: string) => cabecalho.indexOf(nome);
+  const [pagador, status, valor, credito, nosso] = [col("quem pagara o boleto"), col("status"), col("valor de liquidacao"), col("data de credito"), col("nosso numero")];
+  if ([pagador, status, valor, credito, nosso].some((i) => i < 0)) throw new Error("O arquivo não é o relatório de boletos do banco.");
+  return linhas.slice(1).flatMap((c) => {
+    const data = (c[credito] ?? "").match(/^(\d{2})\/(\d{2})\/(\d{4})$/);
+    const liquido = parseValor(c[valor] ?? "");
+    if (semAcento(c[status] ?? "") !== "pago" || !data || !c[nosso] || !(liquido > 0)) return [];
+    return [{ nossoNumero: c[nosso], pagador: c[pagador], credito: `${data[3]}-${data[2]}-${data[1]}`, valor: liquido }];
+  });
+}
