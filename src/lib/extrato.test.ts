@@ -147,8 +147,33 @@ describe("transferência entre contas da empresa", () => {
     const { pareceTransferenciaPropria, TRANSFERENCIA_PROPRIA } = await import("./extrato");
     const linha = (descricao: string) => ({ chave: "x", data: "2026-12-01", valor: -500, descricao });
     expect(pareceTransferenciaPropria(linha("TED MESMA TITULARIDADE"), [])).toBe(true);
-    expect(pareceTransferenciaPropria(linha("PIX ENVIADO EXECUTIVE SERVICE 123"), [])).toBe(false);
-    const historico = [{ descricao: "PIX ENVIADO EXECUTIVE SERVICE 987", valor: 900, contraparte: TRANSFERENCIA_PROPRIA, centro: null, subgrupo: null }];
-    expect(pareceTransferenciaPropria(linha("PIX ENVIADO EXECUTIVE SERVICE 123"), historico)).toBe(true);
+    expect(pareceTransferenciaPropria(linha("PIX RECEBIDO DE EXECUTIVE SERVICE TRANSPORTE"), [])).toBe(true);
+    expect(pareceTransferenciaPropria(linha("PIX ENVIADO JOAO SILVA 123"), [])).toBe(false);
+    const historico = [{ descricao: "PIX ENVIADO JOAO SILVA 987", valor: 900, contraparte: TRANSFERENCIA_PROPRIA, centro: null, subgrupo: null }];
+    expect(pareceTransferenciaPropria(linha("PIX ENVIADO JOAO SILVA 123"), historico)).toBe(true);
+  });
+});
+
+describe("conta já lançada e paga", () => {
+  it("encontra a conta paga de mesmo valor com pagamento a até 7 dias, a mais próxima primeiro", async () => {
+    const { contasJaPagas } = await import("./extrato");
+    const linha = { chave: "x", data: "2026-12-10", valor: -150, descricao: "TRANSF ENVIADA PIX" };
+    const conta = (id: string, status: string, pg: string | null, valor = 150) =>
+      ({ id, valor, valor_pago: status === "pago" ? valor : 0, status, data: "2026-12-01", data_vencimento: "2026-12-05", data_pagamento: pg });
+    const r = contasJaPagas(linha, [
+      conta("longe", "pago", "2026-12-16"), conta("perto", "pago", "2026-12-11"), conta("fora", "pago", "2026-12-20"),
+      conta("aberta", "pendente", null), conta("outro-valor", "pago", "2026-12-10", 151),
+    ]);
+    expect(r.map((c) => c.id)).toEqual(["perto", "longe"]);
+  });
+});
+
+describe("sugestão automática de baixa", () => {
+  it("só sugere conta em aberto com vencimento a até 30 dias da linha", () => {
+    const linha = { chave: "x", data: "2026-06-25", valor: -120, descricao: "TRANSF ENVIADA PIX" };
+    const conta = (id: string, venc: string) => ({ id, valor: 120, valor_pago: 0, status: "pendente", data: venc, data_vencimento: venc });
+    const contas = [conta("dezembro", "2026-12-27"), conta("julho", "2026-07-10")];
+    expect(contasCandidatas(linha, contas, 30).map((c) => c.id)).toEqual(["julho"]);
+    expect(contasCandidatas(linha, contas).map((c) => c.id)).toEqual(["julho", "dezembro"]);
   });
 });

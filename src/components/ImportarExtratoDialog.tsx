@@ -10,7 +10,7 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import {
-  BANCOS_EXTRATO, CHAVE_SALDO_FATURA, addMeses, contasCandidatas, decodeExtrato, pareceFaturaCartao, pareceTransferenciaPropria, parseFaturaPdf,
+  BANCOS_EXTRATO, CHAVE_SALDO_FATURA, addMeses, contasCandidatas, contasJaPagas, decodeExtrato, pareceFaturaCartao, pareceTransferenciaPropria, parseFaturaPdf,
   parseOfx, planejarFatura, sugerirClassificacao, toCents, TRANSFERENCIA_PROPRIA,
   type ContaAberta, type HistoricoExtrato, type LinhaExtrato, type OrigemExtrato,
 } from "@/lib/extrato";
@@ -19,7 +19,7 @@ type ContaPagar = ContaAberta & { fornecedor: string; descritivo: string };
 type ContaReceber = ContaAberta & { cliente: string; descritivo: string };
 type Centro = { id: string; nome: string };
 type Subgrupo = { nome: string; centroId: string };
-type Acao = "baixar" | "novo" | "ignorar" | "transferencia";
+type Acao = "baixar" | "conferida" | "novo" | "ignorar" | "transferencia";
 
 interface Linha extends LinhaExtrato {
   acao: Acao;
@@ -45,7 +45,7 @@ interface Props {
   onDone: () => void;
 }
 
-type Registro = HistoricoExtrato & { conta: string; origem: string; chave: string; conta_pagar_id: string | null };
+type Registro = HistoricoExtrato & { conta: string; origem: string; chave: string; conta_pagar_id: string | null; conta_receber_id: string | null };
 type FormaFatura = "integral" | "parcial" | "parcelada";
 
 const moeda = (v: number) => v.toLocaleString("pt-BR", { style: "currency", currency: "BRL" });
@@ -59,7 +59,7 @@ async function listarRegistros(): Promise<Registro[]> {
   let offset = 0;
   while (true) {
     const { data, error } = await supabase.from("extrato_lancamentos")
-      .select("conta,origem,chave,descricao,valor,contraparte,centro,subgrupo,conta_pagar_id")
+      .select("conta,origem,chave,descricao,valor,contraparte,centro,subgrupo,conta_pagar_id,conta_receber_id")
       .order("created_at").order("id").range(offset, offset + 999);
     if (error) throw error;
     if (!data?.length) return todos;
@@ -69,7 +69,7 @@ async function listarRegistros(): Promise<Registro[]> {
 }
 
 const pronta = (l: Linha) =>
-  l.acao === "ignorar" || l.acao === "transferencia" || (l.acao === "baixar" ? !!l.contaId : !!l.centro && !!l.contraparte.trim());
+  l.acao === "ignorar" || l.acao === "transferencia" || (l.acao === "baixar" || l.acao === "conferida" ? !!l.contaId : !!l.centro && !!l.contraparte.trim());
 
 export default function ImportarExtratoDialog({
   open, onOpenChange, userId, contasProntas, contasPagar, contasReceber,
@@ -137,7 +137,11 @@ export default function ImportarExtratoDialog({
     }
   }, [forma, totalFatura, pagoFatura, vencFatura, proximoVencimento, numParcelas, valorParcela]);
 
-  const contasDe = (saida: boolean): (ContaPagar | ContaReceber)[] => (saida ? contasPagar : contasReceber);
+  // Contas que alguma linha de extrato já conferiu ou baixou não entram de novo como candidatas.
+  const vinculadas = useMemo(() => new Set((registros.data ?? []).flatMap((r) => [r.conta_pagar_id, r.conta_receber_id]).filter(Boolean)), [registros.data]);
+  const pagarLivres = useMemo(() => contasPagar.filter((c) => !vinculadas.has(c.id)), [contasPagar, vinculadas]);
+  const receberLivres = useMemo(() => contasReceber.filter((c) => !vinculadas.has(c.id)), [contasReceber, vinculadas]);
+  const contasDe = (saida: boolean): (ContaPagar | ContaReceber)[] => (saida ? pagarLivres : receberLivres);
 
   const alterar = (chave: string, patch: Partial<Linha>) =>
     setLinhas((prev) => prev.map((l) => {
@@ -160,16 +164,19 @@ export default function ImportarExtratoDialog({
       setLinhas(lido.linhas.map((l) => {
         const entradaCartao = lido.origem === "cartao" && l.valor > 0;
         const candidata = entradaCartao ? undefined
-          : contasCandidatas(l, contasDe(l.valor < 0)).find((c) => !usadas.has(c.id));
+          : contasCandidatas(l, contasDe(l.valor < 0), 30).find((c) => !usadas.has(c.id));
         if (candidata) usadas.add(candidata.id);
+        const paga = entradaCartao || candidata ? undefined
+          : contasJaPagas(l, contasDe(l.valor < 0)).find((c) => !usadas.has(c.id));
+        if (paga) usadas.add(paga.id);
         const sugestao = sugerirClassificacao(l, historico);
         const transferencia = lido.origem === "conta" && pareceTransferenciaPropria(l, historico);
         const pagaFatura = !transferencia && lido.origem === "conta" && l.valor < 0 && pareceFaturaCartao(l.descricao);
         return {
           ...l,
           aviso: pagaFatura ? "Parece pagamento de fatura de cartão. As compras entram pela fatura, por isso a sugestão é ignorar." : undefined,
-          acao: transferencia ? "transferencia" : entradaCartao || pagaFatura ? "ignorar" : candidata ? "baixar" : "novo",
-          contaId: pagaFatura || transferencia ? "" : candidata?.id ?? "",
+          acao: transferencia ? "transferencia" : entradaCartao || pagaFatura ? "ignorar" : candidata ? "baixar" : paga ? "conferida" : "novo",
+          contaId: pagaFatura || transferencia ? "" : candidata?.id ?? paga?.id ?? "",
           contraparte: sugestao?.contraparte || l.descricao.slice(0, 80),
           centro: sugestao?.centro ?? "",
           subgrupo: sugestao?.subgrupo ?? "",
@@ -207,9 +214,10 @@ export default function ImportarExtratoDialog({
       contraparte: l.acao === "novo" ? l.contraparte.trim() : l.acao === "transferencia" ? TRANSFERENCIA_PROPRIA : null,
       centro: l.acao === "novo" ? l.centro : null,
       subgrupo: l.acao === "novo" ? l.subgrupo || null : null,
+      ...(l.acao === "conferida" ? (saida ? { conta_pagar_id: l.contaId } : { conta_receber_id: l.contaId }) : {}),
     }).select("id").single();
     if (regErro || !reg) throw new Error(regErro?.code === "23505" ? "linha já importada" : regErro?.message || "falha ao registrar");
-    if (l.acao === "ignorar" || l.acao === "transferencia") return;
+    if (l.acao === "ignorar" || l.acao === "transferencia" || l.acao === "conferida") return;
 
     try {
       let contaId = l.contaId;
@@ -257,7 +265,7 @@ export default function ImportarExtratoDialog({
       toast({ title: "Informe o vencimento da fatura do cartão", variant: "destructive" });
       return;
     }
-    const baixas = confirmadas.filter((l) => l.acao === "baixar").map((l) => `${l.valor < 0}:${l.contaId}`);
+    const baixas = confirmadas.filter((l) => l.acao === "baixar" || l.acao === "conferida").map((l) => `${l.valor < 0}:${l.contaId}`);
     if (new Set(baixas).size !== baixas.length) {
       toast({ title: "A mesma conta foi escolhida em mais de uma linha", variant: "destructive" });
       return;
@@ -533,6 +541,7 @@ export default function ImportarExtratoDialog({
               {visiveis.map((l, i) => {
                 const saida = l.valor < 0;
                 const candidatas = contasCandidatas(l, contasDe(saida));
+                const pagas = contasJaPagas(l, contasDe(saida));
                 const centros = saida ? centrosCusto : centrosReceita;
                 const centroId = centros.find((c) => c.nome === l.centro)?.id;
                 const subgrupos = (saida ? subgruposCusto : subgruposReceita).filter((s) => s.centroId === centroId);
@@ -547,9 +556,14 @@ export default function ImportarExtratoDialog({
                     <div className="break-words">{l.descricao || "—"}</div>
                     <select
                       aria-label={`Ação da linha ${n}`} className={campo} value={l.acao}
-                      onChange={(e) => alterar(l.chave, { acao: e.target.value as Acao })}
+                      onChange={(e) => {
+                        const acao = e.target.value as Acao;
+                        const lista = acao === "baixar" ? candidatas : acao === "conferida" ? pagas : [];
+                        alterar(l.chave, { acao, contaId: lista.some((c) => c.id === l.contaId) ? l.contaId : lista[0]?.id ?? "" });
+                      }}
                     >
                       <option value="baixar">{saida ? "Baixar conta a pagar" : "Baixar conta a receber"}</option>
+                      <option value="conferida">Já lançada e paga (só conferir)</option>
                       <option value="novo">{saida ? "Lançar nova despesa" : "Lançar nova receita"}</option>
                       {origem === "conta" && <option value="transferencia">Transferência entre contas da empresa</option>}
                       <option value="ignorar">Ignorar</option>
@@ -565,6 +579,20 @@ export default function ImportarExtratoDialog({
                         </select>
                       ) : (
                         <p className="text-muted-foreground">Nenhuma conta em aberto com este valor.</p>
+                      ))}
+                      {l.acao === "conferida" && (pagas.length ? (
+                        <>
+                          <select
+                            aria-label={`Conta paga da linha ${n}`} className={campo} value={l.contaId}
+                            onChange={(e) => alterar(l.chave, { contaId: e.target.value })}
+                          >
+                            <option value="">-- Escolha a conta já paga de {moeda(Math.abs(l.valor))} --</option>
+                            {pagas.map((c) => <option key={c.id} value={c.id}>{detalheConta(c)}</option>)}
+                          </select>
+                          <p className="text-muted-foreground">A conta já está lançada e paga. Nada é lançado de novo; a linha só fica conferida.</p>
+                        </>
+                      ) : (
+                        <p className="text-muted-foreground">Nenhuma conta paga com este valor em datas próximas.</p>
                       ))}
                       {l.acao === "novo" && (
                         <div className="grid gap-1 sm:grid-cols-3">

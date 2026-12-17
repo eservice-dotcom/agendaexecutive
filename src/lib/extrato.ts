@@ -21,6 +21,7 @@ export interface ContaAberta {
   status: string;
   data: string;
   data_vencimento: string | null;
+  data_pagamento?: string | null;
 }
 
 export interface HistoricoExtrato {
@@ -154,14 +155,31 @@ export function parseFaturaPdf(linhasTexto: string[]): ExtratoLido {
   return { origem: "cartao", banco, vencimento, linhas };
 }
 
-/** Contas em aberto cujo saldo é igual ao valor da linha, da data mais próxima para a mais distante. */
-export function contasCandidatas<T extends ContaAberta>(linha: LinhaExtrato, contas: T[]): T[] {
+/**
+ * Contas em aberto cujo saldo é igual ao valor da linha, da data mais próxima para a mais distante.
+ * Com `dias`, só as de vencimento até essa distância da linha (usado na sugestão automática).
+ */
+export function contasCandidatas<T extends ContaAberta>(linha: LinhaExtrato, contas: T[], dias?: number): T[] {
   const alvo = Math.abs(toCents(linha.valor));
   const ref = Date.parse(linha.data);
   const dist = (c: T) => Math.abs(Date.parse(c.data_vencimento || c.data) - ref) || 0;
   return contas
     .filter((c) => (c.status === "pendente" || c.status === "parcial")
-      && toCents(Number(c.valor) - Number(c.valor_pago || 0)) === alvo)
+      && toCents(Number(c.valor) - Number(c.valor_pago || 0)) === alvo
+      && (dias === undefined || dist(c) <= dias * 86400000))
+    .sort((a, b) => dist(a) - dist(b));
+}
+
+/**
+ * Contas já lançadas e pagas com o mesmo valor e pagamento a até `dias` dias da linha: o extrato só confirma
+ * o que já existe, sem lançar de novo.
+ */
+export function contasJaPagas<T extends ContaAberta>(linha: LinhaExtrato, contas: T[], dias = 7): T[] {
+  const alvo = Math.abs(toCents(linha.valor));
+  const ref = Date.parse(linha.data);
+  const dist = (c: T) => Math.abs(Date.parse(c.data_pagamento || c.data_vencimento || c.data) - ref);
+  return contas
+    .filter((c) => c.status === "pago" && toCents(Number(c.valor_pago) || Number(c.valor)) === alvo && dist(c) <= dias * 86400000)
     .sort((a, b) => dist(a) - dist(b));
 }
 
@@ -268,6 +286,6 @@ export const TRANSFERENCIA_PROPRIA = "TRANSFERÊNCIA ENTRE CONTAS";
  */
 export function pareceTransferenciaPropria(linha: LinhaExtrato, historico: HistoricoExtrato[]): boolean {
   const chave = normalizarDescricao(linha.descricao);
-  if (/MESMA TITULARIDADE|ENTRE CONTAS|CONTA PROPRIA/.test(chave)) return true;
+  if (/MESMA TITULARIDADE|ENTRE CONTAS|CONTA PROPRIA|EXECUTIVE SERVICE/.test(chave)) return true;
   return !!chave && historico.some((h) => h.contraparte === TRANSFERENCIA_PROPRIA && normalizarDescricao(h.descricao) === chave);
 }
