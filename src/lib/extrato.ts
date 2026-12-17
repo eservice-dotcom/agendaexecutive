@@ -258,3 +258,16 @@ export function planejarFatura(p: PagamentoFatura): { saldo: number; juros: numb
   }
   return { saldo: saldo / 100, juros: (n * parcela - saldo) / 100, lancamentos };
 }
+
+/** Marca gravada em contraparte nas linhas conferidas como transferência entre contas da própria empresa. */
+export const TRANSFERENCIA_PROPRIA = "TRANSFERÊNCIA ENTRE CONTAS";
+
+/**
+ * Transferência entre contas da empresa: não é despesa nem receita. Reconhece pelo texto do banco ou por uma
+ * linha de mesma descrição que o usuário já marcou assim.
+ */
+export function pareceTransferenciaPropria(linha: LinhaExtrato, historico: HistoricoExtrato[]): boolean {
+  const chave = normalizarDescricao(linha.descricao);
+  if (/MESMA TITULARIDADE|ENTRE CONTAS|CONTA PROPRIA/.test(chave)) return true;
+  return !!chave && historico.some((h) => h.contraparte === TRANSFERENCIA_PROPRIA && normalizarDescricao(h.descricao) === chave);
+}

@@ -141,3 +141,14 @@ describe("fatura paga em parte", () => {
     expect(pareceFaturaCartao("PIX ENVIADO POSTO SHELL")).toBe(false);
   });
 });
+
+describe("transferência entre contas da empresa", () => {
+  it("reconhece pelo texto do banco ou por uma linha igual já marcada como transferência", async () => {
+    const { pareceTransferenciaPropria, TRANSFERENCIA_PROPRIA } = await import("./extrato");
+    const linha = (descricao: string) => ({ chave: "x", data: "2026-12-01", valor: -500, descricao });
+    expect(pareceTransferenciaPropria(linha("TED MESMA TITULARIDADE"), [])).toBe(true);
+    expect(pareceTransferenciaPropria(linha("PIX ENVIADO EXECUTIVE SERVICE 123"), [])).toBe(false);
+    const historico = [{ descricao: "PIX ENVIADO EXECUTIVE SERVICE 987", valor: 900, contraparte: TRANSFERENCIA_PROPRIA, centro: null, subgrupo: null }];
+    expect(pareceTransferenciaPropria(linha("PIX ENVIADO EXECUTIVE SERVICE 123"), historico)).toBe(true);
+  });
+});

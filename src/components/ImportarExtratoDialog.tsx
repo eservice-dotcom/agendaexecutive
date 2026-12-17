@@ -10,8 +10,8 @@ import { Checkbox } from "@/components/ui/checkbox";
 import { Badge } from "@/components/ui/badge";
 import { useToast } from "@/hooks/use-toast";
 import {
-  BANCOS_EXTRATO, CHAVE_SALDO_FATURA, addMeses, contasCandidatas, decodeExtrato, pareceFaturaCartao, parseFaturaPdf,
-  parseOfx, planejarFatura, sugerirClassificacao, toCents,
+  BANCOS_EXTRATO, CHAVE_SALDO_FATURA, addMeses, contasCandidatas, decodeExtrato, pareceFaturaCartao, pareceTransferenciaPropria, parseFaturaPdf,
+  parseOfx, planejarFatura, sugerirClassificacao, toCents, TRANSFERENCIA_PROPRIA,
   type ContaAberta, type HistoricoExtrato, type LinhaExtrato, type OrigemExtrato,
 } from "@/lib/extrato";
 
@@ -19,7 +19,7 @@ type ContaPagar = ContaAberta & { fornecedor: string; descritivo: string };
 type ContaReceber = ContaAberta & { cliente: string; descritivo: string };
 type Centro = { id: string; nome: string };
 type Subgrupo = { nome: string; centroId: string };
-type Acao = "baixar" | "novo" | "ignorar";
+type Acao = "baixar" | "novo" | "ignorar" | "transferencia";
 
 interface Linha extends LinhaExtrato {
   acao: Acao;
@@ -69,7 +69,7 @@ async function listarRegistros(): Promise<Registro[]> {
 }
 
 const pronta = (l: Linha) =>
-  l.acao === "ignorar" || (l.acao === "baixar" ? !!l.contaId : !!l.centro && !!l.contraparte.trim());
+  l.acao === "ignorar" || l.acao === "transferencia" || (l.acao === "baixar" ? !!l.contaId : !!l.centro && !!l.contraparte.trim());
 
 export default function ImportarExtratoDialog({
   open, onOpenChange, userId, contasProntas, contasPagar, contasReceber,
@@ -163,12 +163,13 @@ export default function ImportarExtratoDialog({
           : contasCandidatas(l, contasDe(l.valor < 0)).find((c) => !usadas.has(c.id));
         if (candidata) usadas.add(candidata.id);
         const sugestao = sugerirClassificacao(l, historico);
-        const pagaFatura = lido.origem === "conta" && l.valor < 0 && pareceFaturaCartao(l.descricao);
+        const transferencia = lido.origem === "conta" && pareceTransferenciaPropria(l, historico);
+        const pagaFatura = !transferencia && lido.origem === "conta" && l.valor < 0 && pareceFaturaCartao(l.descricao);
         return {
           ...l,
           aviso: pagaFatura ? "Parece pagamento de fatura de cartão. As compras entram pela fatura, por isso a sugestão é ignorar." : undefined,
-          acao: entradaCartao || pagaFatura ? "ignorar" : candidata ? "baixar" : "novo",
-          contaId: pagaFatura ? "" : candidata?.id ?? "",
+          acao: transferencia ? "transferencia" : entradaCartao || pagaFatura ? "ignorar" : candidata ? "baixar" : "novo",
+          contaId: pagaFatura || transferencia ? "" : candidata?.id ?? "",
           contraparte: sugestao?.contraparte || l.descricao.slice(0, 80),
           centro: sugestao?.centro ?? "",
           subgrupo: sugestao?.subgrupo ?? "",
@@ -202,13 +203,13 @@ export default function ImportarExtratoDialog({
     const pagamento = origem === "cartao" && vencFatura ? vencFatura : l.data;
     const { data: reg, error: regErro } = await supabase.from("extrato_lancamentos").insert({
       user_id: userId!, conta, origem, chave: l.chave, data: l.data, valor: l.valor, descricao: l.descricao,
-      status: l.acao === "ignorar" ? "ignorado" : "conciliado",
-      contraparte: l.acao === "novo" ? l.contraparte.trim() : null,
+      status: l.acao === "ignorar" || l.acao === "transferencia" ? "ignorado" : "conciliado",
+      contraparte: l.acao === "novo" ? l.contraparte.trim() : l.acao === "transferencia" ? TRANSFERENCIA_PROPRIA : null,
       centro: l.acao === "novo" ? l.centro : null,
       subgrupo: l.acao === "novo" ? l.subgrupo || null : null,
     }).select("id").single();
     if (regErro || !reg) throw new Error(regErro?.code === "23505" ? "linha já importada" : regErro?.message || "falha ao registrar");
-    if (l.acao === "ignorar") return;
+    if (l.acao === "ignorar" || l.acao === "transferencia") return;
 
     try {
       let contaId = l.contaId;
@@ -550,6 +551,7 @@ export default function ImportarExtratoDialog({
                     >
                       <option value="baixar">{saida ? "Baixar conta a pagar" : "Baixar conta a receber"}</option>
                       <option value="novo">{saida ? "Lançar nova despesa" : "Lançar nova receita"}</option>
+                      {origem === "conta" && <option value="transferencia">Transferência entre contas da empresa</option>}
                       <option value="ignorar">Ignorar</option>
                     </select>
                     <div className="space-y-1">
@@ -587,6 +589,7 @@ export default function ImportarExtratoDialog({
                           </select>
                         </div>
                       )}
+                      {l.acao === "transferencia" && <p className="text-muted-foreground">Dinheiro que só mudou de conta: não entra como despesa nem como receita. Linhas iguais virão assim nas próximas importações.</p>}
                       {l.acao === "ignorar" && <p className="text-muted-foreground">{l.aviso || "Não gera lançamento e não aparece de novo."}</p>}
                     </div>
                     <label className="flex items-center gap-2 font-medium">
