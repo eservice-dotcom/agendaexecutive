@@ -1,6 +1,6 @@
 import { useState, useEffect, useMemo, useCallback, useRef } from "react";
 import { Link, useSearchParams } from "react-router-dom";
-import { ArrowLeft, Plus, Trash2, ShoppingCart, Search, Check, FileText, XCircle, DollarSign, CheckCircle, Download, Pencil, ClipboardList, X, Printer, MessageCircle, FileSpreadsheet, RefreshCw, ExternalLink } from "lucide-react";
+import { ArrowLeft, Plus, Trash2, ShoppingCart, Search, Check, FileText, XCircle, DollarSign, CheckCircle, Download, Pencil, ClipboardList, X, Printer, MessageCircle, FileSpreadsheet, RefreshCw, ExternalLink, Landmark } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -23,6 +23,7 @@ import DashboardFinanceiro from "@/components/DashboardFinanceiro";
 import RelatorioContasConsolidado from "@/components/RelatorioContasConsolidado";
 import WhatsAppPagamentoDialog from "@/components/WhatsAppPagamentoDialog";
 import FaturaManualDialog from "@/components/FaturaManualDialog";
+import ImportarExtratoDialog from "@/components/ImportarExtratoDialog";
 
 interface Venda {
   id: string;
@@ -243,6 +244,8 @@ const Vendas = () => {
   const [searchParams] = useSearchParams();
   const [vendas, setVendas] = useState<Venda[]>([]);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [extratoOpen, setExtratoOpen] = useState(false);
+  const [contasProntas, setContasProntas] = useState({ pagar: false, receber: false });
   const [loading, setLoading] = useState(false);
   const [activeTab, setActiveTab] = useState(() => {
     const tab = searchParams.get("tab");
@@ -462,7 +465,8 @@ const Vendas = () => {
 
       if (error) {
         console.error("Erro ao carregar contas a pagar:", error);
-        break;
+        setContasProntas((p) => ({ ...p, pagar: false }));
+        return;
       }
 
       if (!data || data.length === 0) break;
@@ -472,6 +476,7 @@ const Vendas = () => {
     }
 
     setContasPagarList(allContas);
+    setContasProntas((p) => ({ ...p, pagar: true }));
   }, []);
 
   const loadContasReceber = useCallback(async () => {
@@ -488,7 +493,8 @@ const Vendas = () => {
 
       if (error) {
         console.error("Erro ao carregar contas a receber:", error);
-        break;
+        setContasProntas((p) => ({ ...p, receber: false }));
+        return;
       }
 
       if (!data || data.length === 0) break;
@@ -498,6 +504,7 @@ const Vendas = () => {
     }
 
     setContasReceberList(allContas);
+    setContasProntas((p) => ({ ...p, receber: true }));
   }, []);
 
   const loadVendaOsMap = useCallback(async () => {
@@ -2011,6 +2018,9 @@ ${venda.observacoes ? `<div style="margin-top:16px;padding:10px;background:#fffb
           <div className="flex gap-2">
             <Button variant="outline" onClick={() => window.open('https://querofaturar.com.br', '_blank')} className="gap-2">
               <ExternalLink className="h-4 w-4" /> Quero Faturar
+            </Button>
+            <Button variant="outline" onClick={() => setExtratoOpen(true)} className="gap-2">
+              <Landmark className="h-4 w-4" /> Importar extrato
             </Button>
             <Button variant="outline" onClick={handleOpenFechamentoAvulso} className="gap-2">
               <ClipboardList className="h-4 w-4" /> Relatório de Fechamento
@@ -3642,6 +3652,20 @@ ${venda.observacoes ? `<div style="margin-top:16px;padding:10px;background:#fffb
             </DialogFooter>
           </DialogContent>
         </Dialog>
+
+        <ImportarExtratoDialog
+          open={extratoOpen}
+          onOpenChange={setExtratoOpen}
+          userId={session?.user?.id ?? null}
+          contasProntas={contasProntas.pagar && contasProntas.receber}
+          contasPagar={contasPagarList}
+          contasReceber={contasReceberList}
+          centrosCusto={centrosCusto}
+          subgruposCusto={subgruposCusto.map((s) => ({ nome: s.nome, centroId: s.centro_custo_id }))}
+          centrosReceita={centrosReceita}
+          subgruposReceita={subgruposReceita.map((s) => ({ nome: s.nome, centroId: s.centro_receita_id }))}
+          onDone={() => { loadContasPagar(); loadContasReceber(); }}
+        />
       </main>
     </div>
   );

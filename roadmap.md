@@ -13,3 +13,9 @@
 - [x] Criar link do motorista (dados do atendimento + hora e km inicial/final) enviado pelo WhatsApp.
 - [x] Gravar o que o motorista informa direto na agenda e recarregar a agenda sozinha.
 - [x] Conferir o fluxo completo na tela e remover o serviço e o usuário de teste.
+
+- [x] Importar extrato OFX (conta e cartão) em Vendas, com conferência por linha, baixa pelo valor e sugestão de centro.
+- [x] Conferir a importação na tela e apagar os dados de teste.
+- [x] Ler fatura de cartão em PDF (modelo Carrefour, conferido com DEZEMBRO.pdf).
+- [ ] Receber exemplos dos demais bancos/cartões para conferir OFX e PDF reais (aguarda arquivos do usuário).
+- [ ] Baixa de um depósito em várias faturas e baixa parcial pelo extrato (ainda não feito).

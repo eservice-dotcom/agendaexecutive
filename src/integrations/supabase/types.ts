@@ -734,6 +734,76 @@ export type Database = {
         }
         Relationships: []
       }
+      extrato_lancamentos: {
+        Row: {
+          centro: string | null
+          chave: string
+          conta: string
+          conta_pagar_id: string | null
+          conta_receber_id: string | null
+          contraparte: string | null
+          created_at: string
+          data: string
+          descricao: string
+          id: string
+          origem: string
+          status: string
+          subgrupo: string | null
+          user_id: string
+          valor: number
+        }
+        ComputedFields: never
+        Insert: {
+          centro?: string | null
+          chave: string
+          conta: string
+          conta_pagar_id?: string | null
+          conta_receber_id?: string | null
+          contraparte?: string | null
+          created_at?: string
+          data: string
+          descricao?: string
+          id?: string
+          origem: string
+          status: string
+          subgrupo?: string | null
+          user_id?: string
+          valor: number
+        }
+        Update: {
+          centro?: string | null
+          chave?: string
+          conta?: string
+          conta_pagar_id?: string | null
+          conta_receber_id?: string | null
+          contraparte?: string | null
+          created_at?: string
+          data?: string
+          descricao?: string
+          id?: string
+          origem?: string
+          status?: string
+          subgrupo?: string | null
+          user_id?: string
+          valor?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "extrato_lancamentos_conta_pagar_id_fkey"
+            columns: ["conta_pagar_id"]
+            isOneToOne: false
+            referencedRelation: "contas_pagar"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "extrato_lancamentos_conta_receber_id_fkey"
+            columns: ["conta_receber_id"]
+            isOneToOne: false
+            referencedRelation: "contas_receber"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       fatura_vendas: {
         Row: {
           created_at: string

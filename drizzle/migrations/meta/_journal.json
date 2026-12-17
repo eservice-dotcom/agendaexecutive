@@ -85,6 +85,13 @@
       "when": 1797429517484,
       "tag": "0011_optimize_editing_lock_renewal_policy",
       "breakpoints": true
+    },
+    {
+      "idx": 12,
+      "version": "7",
+      "when": 1797525400490,
+      "tag": "0012_create_bank_statement_lines",
+      "breakpoints": true
     }
   ]
 }
