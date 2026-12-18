@@ -1,5 +1,8 @@
 # Tarefas atuais
 
+- [x] Bradesco (18/12): respostas dos pagamentos 1 a 40 aplicadas — 30 despesas novas pagas (R$ 18.747,88), 6 ligadas a contas existentes (R$ 2.285,87; abastecimento de 16/11 passou para a placa do Sentra SSJ7H36) e 3 pagamentos de cartão (Banco CSF x2 e Nubank 14/12, R$ 2.665,76) ignorados até a fatura chegar. Item 26 (Mercado Pago) lançado como empréstimo, entendendo que o primeiro "28" da resposta era 26.
+- [ ] Bradesco: falta o item 8 (17/11, Auto Posto Cinco Estrelas, R$ 80,30; existe lançamento manual "HUNTER" de mesmo valor e data) e a confirmação de que a prestação de imóvel de R$ 1.660,00 (Brunna Luanna Morais, 11/12) é pessoal — foi lançada em Retiradas dos sócios → Despesas pessoais.
+
 - [x] Bradesco: 14 rendimentos da aplicação automática lançados como contas a receber já baixadas nas datas do extrato, em RECEITAS FINANCEIRAS → RENDIMENTOS DE APLICAÇÕES, e ligados às 14 chaves originais. Total de R$ 0,26 conferido; sem criar vendas ou movimentações de aplicação/resgate.
 - [x] Bradesco: recebimentos 41 e 55 registrados como vendas avulsas pagas, com contas a receber baixadas e ligadas ao extrato, conforme autorização. Venda nº 316: Equipe M A S Segurança, R$ 800,00 em 26/10/2026 (N1023A). Venda nº 315: Alexandre Silva da Cunha, R$ 230,00 em 09/12/2026 (N114C8). Total R$ 1.030,00 conferido; sem serviços novos na agenda ou contas a pagar.
 - [ ] Conciliar os demais recebimentos Bradesco 42 a 54: comparados em 18/12 com vendas, contas a receber e faturas; nenhuma correspondência segura de cliente/valor. Coincidências de R$ 500 são Bondi/CS Brasil/Shift (Shift já ligada); demais coincidências são antigas ou de outro cliente. Aguarda identificação/autorização do usuário; sem novas baixas ou ligações para esses itens.
