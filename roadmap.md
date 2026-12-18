@@ -1,5 +1,7 @@
 # Tarefas atuais
 
+- [ ] Conciliar os recebimentos Bradesco 41 a 55 com vendas de mesmo valor: comparados em 18/12 também com contas a receber e faturas; nenhuma correspondência segura de cliente/valor. Coincidências de R$ 500 são Bondi/CS Brasil/Shift (Shift já ligada), R$ 800 de CS Brasil está sem conta individual; demais coincidências são antigas ou de outro cliente. Nenhuma baixa ou ligação feita; aguarda identificação de pagamentos por terceiros.
+
 - [x] Detalhados os seis boletos pagos no Bradesco (R$ 24.105,13). Itens 5 e 6 lançados e ligados com autorização: 11/12 R$ 2.236,66 como plano de saúde em Retiradas dos sócios → Despesas pessoais; 15/12 R$ 3.568,68 como prestação do Commander SSO0J04 em Despesas com veículos → Financiamentos. Itens 1 e 4 lançados como Retiradas dos sócios → Despesas pessoais (26/10 R$ 1.774,65 e 01/12 R$ 808,61). Itens 2 e 3 apenas ligados às contas já pagas (11/11 R$ 13.485,20 GOLPE e 16/11 R$ 2.231,33 PLANO DE SAÚDE), sem alteração das contas. Os seis boletos estão concluídos e conferidos, R$ 24.105,13.
 
 - [x] Permitir edição e exclusão confirmada dos tipos cadastrados, preservando serviços existentes.
