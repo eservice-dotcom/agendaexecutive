@@ -1,6 +1,6 @@
 # Tarefas atuais
 
-- [ ] Cartão Bradesco final 8412: extrato em aberto enviado em 18/12/2026 mostra JogosOnline 002/003, R$ 3.568,66, data 16/11 e vencimento 00/00/0000. Usuário solicita pagamento de empréstimo e crédito de mesmo valor; aguarda data dos lançamentos e esclarecimento se o crédito é empréstimo recebido ou compensação. Nada lançado; não confundir com prestação Commander de R$ 3.568,68 em 15/12 já paga.
+- [ ] Cartão Bradesco final 8412: extrato em aberto enviado em 18/12/2026 mostra JogosOnline 002/003, R$ 3.568,66, data 16/11 e vencimento 00/00/0000. Usuário solicita pagamento de empréstimo e crédito de mesmo valor; crédito confirmado como empréstimo recebido, separado das vendas; aguarda apenas data dos lançamentos. Nada lançado; não confundir com prestação Commander de R$ 3.568,68 em 15/12 já paga.
 
 - [x] Bradesco (18/12): respostas dos pagamentos 1 a 40 aplicadas — 30 despesas novas pagas (R$ 18.747,88), 6 ligadas a contas existentes (R$ 2.285,87; abastecimento de 16/11 passou para a placa do Sentra SSJ7H36) e 3 pagamentos de cartão (Banco CSF x2 e Nubank 14/12, R$ 2.665,76) ignorados até a fatura chegar. Item 26 (Mercado Pago) lançado como empréstimo, entendendo que o primeiro "28" da resposta era 26.
 - [x] Bradesco: item 8 (17/11, Auto Posto Cinco Estrelas, R$ 80,30) confirmado como HUNTER e ligado à conta já paga, sem nova despesa ou alteração de valores/classificação. Prestação de imóvel de R$ 1.660,00 confirmada como pessoal; mantém Retiradas dos sócios → Despesas pessoais.
