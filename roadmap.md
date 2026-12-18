@@ -42,3 +42,4 @@
 - [x] Crédito de boleto que junta várias faturas: dividido por boleto com o relatório de boletos pagos do C6 (conferido com 40 boletos de 01/08 a 17/12/2026).
 - [x] Relatório de boletos em CSV (20/06 a 31/07/2026): 40 boletos, R$ 104.018,00, fecham com os 18 créditos restantes; campo aceita PDF e CSV, vários arquivos.
 - [ ] Baixa parcial de conta a receber pelo extrato (ainda não feito).
+- [ ] Cartão C6, fatura novembro/2026 (R$ 1.860,27, vencimento 01/11/2026): pagamento confirmado pelo usuário — integral, pela conta C6, em 03/11/2026. Classificadas: Senna Pneus R$ 321,66 (pneus Commander SSO0J04), Rede Aqui R$ 328,10 e Cascol R$ 319,72 (abastecimento Commander SSO0J04). Aguardando o usuário indicar, entre as 10 compras restantes (R$ 890,79), quais são da empresa; as demais vão para Retiradas dos sócios → Despesas pessoais. Nada lançado ainda.
