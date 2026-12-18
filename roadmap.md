@@ -1,5 +1,6 @@
 # Tarefas atuais
 
+- [x] Bradesco: 14 rendimentos da aplicação automática lançados como contas a receber já baixadas nas datas do extrato, em RECEITAS FINANCEIRAS → RENDIMENTOS DE APLICAÇÕES, e ligados às 14 chaves originais. Total de R$ 0,26 conferido; sem criar vendas ou movimentações de aplicação/resgate.
 - [x] Bradesco: recebimentos 41 e 55 registrados como vendas avulsas pagas, com contas a receber baixadas e ligadas ao extrato, conforme autorização. Venda nº 316: Equipe M A S Segurança, R$ 800,00 em 26/10/2026 (N1023A). Venda nº 315: Alexandre Silva da Cunha, R$ 230,00 em 09/12/2026 (N114C8). Total R$ 1.030,00 conferido; sem serviços novos na agenda ou contas a pagar.
 - [ ] Conciliar os demais recebimentos Bradesco 42 a 54: comparados em 18/12 com vendas, contas a receber e faturas; nenhuma correspondência segura de cliente/valor. Coincidências de R$ 500 são Bondi/CS Brasil/Shift (Shift já ligada); demais coincidências são antigas ou de outro cliente. Aguarda identificação/autorização do usuário; sem novas baixas ou ligações para esses itens.
 
