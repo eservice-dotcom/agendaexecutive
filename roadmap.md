@@ -53,3 +53,4 @@
 - [ ] Receber faturas do cartão Cora de julho a dezembro para conferir os pagamentos ignorados e cruzar os valores manuais já lançados (aguarda arquivos).
 
 - [x] Cora: aplicar todas as confirmações — corrigir e ligar Quality 22/07 e Cascol 04/08, lançar seis compras do Corolla e duas pessoais, excluir os dois abastecimentos manuais repetidos preservando Carrefour; conferir totais e vínculos.
+- [ ] Cartão Cora: faturas de abril (R$ 0,00), agosto (R$ 1.665,68, pagos R$ 990,16 em 13/08) e dezembro (R$ 3.911,54, pagos em 13/12) lidas em 22/12, nada lançado. Aguarda classificação de Apple, Uber, Delmix, Super Adega e Mustafa e as faturas de maio, junho, julho, setembro, outubro e novembro para fechar saldos rotativos sem duplicar os lançamentos manuais (15/07 R$ 870,95; 15/09 R$ 2.133,43 e R$ 146,57).
