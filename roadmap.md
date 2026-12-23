@@ -71,3 +71,5 @@
 - [ ] Cartão Cora jan a jun: compra "Luiz" pessoal confirmada em 23/12; faltam Senna 2025 e pagamento de janeiro.
 - [ ] Cartão Cora jan a jun: Senna Pneus 2025 no Corolla confirmado em 23/12; falta só o pagamento de janeiro.
 - [ ] Cartão Cora jan a jun: todas as respostas recebidas em 23/12 (janeiro pago só R$ 450,00); lançar as faturas com abatimento da parte financiada, líquido igual ao que foi pago em cada uma.
+- [x] Cartão Cora: faturas de janeiro a junho/2026 detalhadas em 23/12; três manuais de valor único excluídos, R$ 836,95 reclassificado, maio e junho ligados.
+- [ ] Cartão Cora: confirmar com o usuário a data do pagamento de R$ 450,00 de janeiro (lançado provisoriamente em 15/01/2026) e se o manual PNEUS R$ 1.140,00 de 29/04 repete as 4 parcelas Senna de R$ 275,00.
