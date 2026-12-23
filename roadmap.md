@@ -59,3 +59,4 @@
 - [ ] Cartão Cora: Apple pessoal e Uber da empresa confirmados em 23/12; faltam Delmix, combustível, Mizael da Silva e compras de out a dez para lançar.
 - [ ] Cartão Cora: Delmix = aparelho Starlink (TI) confirmado em 23/12; faltam combustível, Mizael da Silva e compras de out a dez.
 - [ ] Cartão Cora: combustíveis são de veículos diferentes; perguntado em 23/12 o veículo da Rede Aqui R$ 323,12 (15/10) e do Posto SOF Norte R$ 324,60 (24/10). Os de 18/06 já estão no Commander (manual de R$ 431,83).
+- [ ] Cartão Cora: Mizael da Silva pessoal confirmado em 23/12; faltam os veículos dos dois abastecimentos de outubro e as compras de out a dez.
