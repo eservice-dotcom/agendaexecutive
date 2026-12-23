@@ -65,3 +65,4 @@
 - [ ] Cartão Cora: usuário pediu em 23/12 para detalhar também as faturas de janeiro a junho/2026 (cruzar com os manuais de 18/02 R$ 833,90, 17/03 R$ 801,51 e R$ 1.120,29, 29/04 R$ 836,95, 16/05 R$ 283,32, 15/06 R$ 882,73 e R$ 275,00).
 - [x] Cartão Cora: setembro detalhado em 23/12 (14 linhas, R$ 2.273,53) e manuais de 15/09 excluídos.
 - [ ] Cartão Cora jan a jun: aguarda respostas (postos, Autolub, Casa da Lata, Luiz, Senna 2025, pagamento de janeiro); depois lançar compras pelo valor cheio com abatimento da parte financiada e substituir os manuais "CARTÃO CORA". Conferir com o usuário o lançamento manual PNEUS R$ 1.140,00 de 29/04 (possível repetição das 4 parcelas Senna de R$ 275,00) e a data 2029 do R$ 1.120,29.
+- [ ] Cartão Cora jan a jun: postos de dez/jan no Corolla confirmados em 23/12; faltam Autolub, Casa da Lata, Luiz, Senna 2025 e pagamento de janeiro.
