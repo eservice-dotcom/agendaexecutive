@@ -70,3 +70,4 @@
 - [ ] Cartão Cora jan a jun: Casa da Lata = insumos dos veículos confirmado em 23/12; faltam Luiz, Senna 2025 e pagamento de janeiro.
 - [ ] Cartão Cora jan a jun: compra "Luiz" pessoal confirmada em 23/12; faltam Senna 2025 e pagamento de janeiro.
 - [ ] Cartão Cora jan a jun: Senna Pneus 2025 no Corolla confirmado em 23/12; falta só o pagamento de janeiro.
+- [ ] Cartão Cora jan a jun: todas as respostas recebidas em 23/12 (janeiro pago só R$ 450,00); lançar as faturas com abatimento da parte financiada, líquido igual ao que foi pago em cada uma.
