@@ -60,3 +60,5 @@
 - [ ] Cartão Cora: Delmix = aparelho Starlink (TI) confirmado em 23/12; faltam combustível, Mizael da Silva e compras de out a dez.
 - [ ] Cartão Cora: combustíveis são de veículos diferentes; perguntado em 23/12 o veículo da Rede Aqui R$ 323,12 (15/10) e do Posto SOF Norte R$ 324,60 (24/10). Os de 18/06 já estão no Commander (manual de R$ 431,83).
 - [ ] Cartão Cora: Mizael da Silva pessoal confirmado em 23/12; faltam os veículos dos dois abastecimentos de outubro e as compras de out a dez.
+- [x] Cartão Cora: faturas de agosto, outubro, novembro e dezembro/2026 lançadas e baixadas em 23/12 (104 linhas, totais conferidos com o que saiu da conta Cora).
+- [ ] Cartão Cora: aguarda o usuário decidir se setembro (manual R$ 2.280,00 x pago R$ 2.273,53) é detalhado e se janeiro a junho ficam como lançados à mão; conferir com ele Aqualung, VillaExpress, H Plus, Distrito das Frutas, Lord Burger e o reembolso de R$ 7,74, tratados como pessoais.
