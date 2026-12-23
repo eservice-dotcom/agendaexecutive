@@ -66,3 +66,4 @@
 - [x] Cartão Cora: setembro detalhado em 23/12 (14 linhas, R$ 2.273,53) e manuais de 15/09 excluídos.
 - [ ] Cartão Cora jan a jun: aguarda respostas (postos, Autolub, Casa da Lata, Luiz, Senna 2025, pagamento de janeiro); depois lançar compras pelo valor cheio com abatimento da parte financiada e substituir os manuais "CARTÃO CORA". Conferir com o usuário o lançamento manual PNEUS R$ 1.140,00 de 29/04 (possível repetição das 4 parcelas Senna de R$ 275,00) e a data 2029 do R$ 1.120,29.
 - [ ] Cartão Cora jan a jun: postos de dez/jan no Corolla confirmados em 23/12; faltam Autolub, Casa da Lata, Luiz, Senna 2025 e pagamento de janeiro.
+- [ ] Cartão Cora jan a jun: Autolub no Corolla confirmado em 23/12; faltam Casa da Lata, Luiz, Senna 2025 e pagamento de janeiro.
