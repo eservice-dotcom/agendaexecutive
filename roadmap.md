@@ -76,4 +76,4 @@
 - [x] Cartão Cora: data de 15/01/2026 para o pagamento de R$ 450,00 confirmada em 23/12. Falta só a resposta sobre o manual PNEUS R$ 1.140,00 de 29/04.
 - [x] Cartão Cora: manual PNEUS R$ 1.140,00 de 29/04 excluído em 23/12 (repetia as 4 parcelas Senna). Cartão Cora de 2026 concluído.
 
-- [ ] Colocar a placa UIZ1C64 (Sprinter prata) no crachá do motorista correto — aguardando o usuário dizer de quem é o veículo.
+- [x] Crachá novo do motorista Ricardo Bezerra de Lima: Sprinter prata, matrícula UIZ1C64, telefone (74) 99933-4959, foto da CNH enviada.
