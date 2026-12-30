@@ -77,3 +77,5 @@
 - [x] Cartão Cora: manual PNEUS R$ 1.140,00 de 29/04 excluído em 23/12 (repetia as 4 parcelas Senna). Cartão Cora de 2026 concluído.
 
 - [x] Crachá novo do motorista Ricardo Bezerra de Lima: Sprinter prata, matrícula UIZ1C64, telefone (74) 99933-4959, foto da CNH enviada.
+
+- [x] Arquivo geral de habilitações e crachás: incluir o motorista Elias da Costa Andrade (Sprinter Cargo prata, matrícula ONQ6E42, telefone (61) 99316-0303) no final, gerando habilitacoes-e-crachas-15-motoristas-ordenados.pdf com 30 páginas.
