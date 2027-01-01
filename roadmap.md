@@ -84,4 +84,4 @@
 
 - [x] Atualizar somente o Elias da Costa Andrade no arquivo geral: telefone (61) 98288-1256, Sprinter Cargo prata ONQ6E42, habilitação enviada substituída; gerado habilitacoes-e-crachas-15-motoristas-ordenados-v4.pdf, mantendo Elton e demais páginas.
 - [x] Separar habilitação e crachá do Otiel Rezende de Arruda em cracha-e-habilitacao-otiel-rezende-de-arruda.pdf, com 2 páginas conferidas.
-- [ ] Criar o PDF individual do Joselito com habilitação e crachá e atualizar o arquivo geral com todos os motoristas; aguarda os documentos do Joselito.
+- [x] Criar o PDF individual do Joselito Cardoso com habilitação e crachá e atualizar o arquivo geral, substituindo Elias da Costa Andrade pelo Joselito na Sprinter Cargo ONQ6E42; gerados cracha-e-habilitacao-joselito-cardoso.pdf e habilitacoes-e-crachas-15-motoristas-ordenados-v5.pdf, com 30 páginas e telefone (61) 98288-1256.
