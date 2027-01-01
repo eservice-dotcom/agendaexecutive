@@ -79,3 +79,5 @@
 - [x] Crachá novo do motorista Ricardo Bezerra de Lima: Sprinter prata, matrícula UIZ1C64, telefone (74) 99933-4959, foto da CNH enviada.
 
 - [x] Arquivo geral de habilitações e crachás: incluir o motorista Elias da Costa Andrade (Sprinter Cargo prata, matrícula ONQ6E42, telefone (61) 99316-0303) no final, gerando habilitacoes-e-crachas-15-motoristas-ordenados.pdf com 30 páginas.
+
+- [x] Substituir Daniel Calixto Silva por Otiel Rezende de Arruda no arquivo geral de habilitações e crachás, mantendo o BMW preto matrícula FIG8C84 e o telefone (49) 99950-6970. Gerado habilitacoes-e-crachas-15-motoristas-ordenados-v3.pdf com 30 páginas; só as páginas 7 e 8 mudaram.
