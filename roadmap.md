@@ -81,3 +81,7 @@
 - [x] Arquivo geral de habilitações e crachás: incluir o motorista Elias da Costa Andrade (Sprinter Cargo prata, matrícula ONQ6E42, telefone (61) 99316-0303) no final, gerando habilitacoes-e-crachas-15-motoristas-ordenados.pdf com 30 páginas.
 
 - [x] Substituir Daniel Calixto Silva por Otiel Rezende de Arruda no arquivo geral de habilitações e crachás, mantendo o BMW preto matrícula FIG8C84 e o telefone (49) 99950-6970. Gerado habilitacoes-e-crachas-15-motoristas-ordenados-v3.pdf com 30 páginas; só as páginas 7 e 8 mudaram.
+
+- [x] Atualizar somente o Elias da Costa Andrade no arquivo geral: telefone (61) 98288-1256, Sprinter Cargo prata ONQ6E42, habilitação enviada substituída; gerado habilitacoes-e-crachas-15-motoristas-ordenados-v4.pdf, mantendo Elton e demais páginas.
+- [x] Separar habilitação e crachá do Otiel Rezende de Arruda em cracha-e-habilitacao-otiel-rezende-de-arruda.pdf, com 2 páginas conferidas.
+- [ ] Criar o PDF individual do Joselito com habilitação e crachá e atualizar o arquivo geral com todos os motoristas; aguarda os documentos do Joselito.
